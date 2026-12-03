@@ -193,6 +193,7 @@ python3 "$REPO/build/notices-mesa.py" "$MESA" "$OUT"
 python3 "$REPO/build/notices-khronos.py" "$DXVK" "$VKD3D" "$OUT" --origins-log "$OUT/.copy-sources.tsv"
 # DXVK (Runtime/vulkan: d3d8, d3d9, d3d10core, d3d11, dxgi) and what it compiles in
 cp_ DXVK-LICENSE.txt "$DXVK/LICENSE"
+cp_ DXVK-bcdec-LICENSE.txt "$DXVK/src/d3d9/bcdec-LICENSE.txt"
 cp_ DXVK-libdisplay-info-LICENSE.txt "$DXVK/subprojects/libdisplay-info/LICENSE"
 cp_ DXVK-dxbc-spirv-LICENSE.txt "$DXVK/subprojects/dxbc-spirv/LICENSE"
 cp_ DXVK-mingw-directx-headers-COPYING.MinGW-w64.txt "$DXVK/include/native/directx/COPYING.MinGW-w64.txt"

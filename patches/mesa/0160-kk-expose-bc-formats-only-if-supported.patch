@@ -1,0 +1,171 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Aitor Camacho <aitor@lunarg.com>
+Date: Tue, 6 Oct 2026 13:45:48 +0200
+Subject: [PATCH] kk: expose BC formats only if supported
+
+Signed-off-by: Aitor Camacho <aitor@lunarg.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/45854>
+
+Backported from Mesa a00c384e82655e04252dce82fcd0a985b182f5f6.
+Playport also rejects unsupported BC images at vkCreateImage before Metal
+validates the image layout descriptor.
+
+Class: upstream-bug
+Evidence: build/mesa-host-test/kk-host-test.c
+Offered-upstream: no
+---
+ src/kosmickrisp/bridge/mtl_device.h         |  1 +
+ src/kosmickrisp/bridge/mtl_device.m         |  9 ++++++
+ src/kosmickrisp/bridge/stubs/mtl_device.c   |  6 ++++
+ src/kosmickrisp/vulkan/kk_image.c           | 36 +++++++++++++++++++++
+ src/kosmickrisp/vulkan/kk_physical_device.c |  4 ++-
+ src/kosmickrisp/vulkan/kk_physical_device.h |  1 +
+ 6 files changed, 56 insertions(+), 1 deletion(-)
+
+diff --git a/src/kosmickrisp/bridge/mtl_device.h b/src/kosmickrisp/bridge/mtl_device.h
+index 998a0a9a..7f13112c 100644
+--- a/src/kosmickrisp/bridge/mtl_device.h
++++ b/src/kosmickrisp/bridge/mtl_device.h
+@@ -37,6 +37,7 @@ uint64_t mtl_device_max_buffer_length(mtl_device *dev);
+ uint64_t mtl_device_recommended_max_working_set_size(mtl_device *dev);
+ uint64_t mtl_device_current_allocated_size(mtl_device *dev);
+ uint32_t mtl_device_max_argument_buffer_sampler_count(mtl_device *dev);
++bool mtl_device_supports_bc_texture_compression(mtl_device *dev);
+ 
+ /* Timestamp query */
+ uint64_t mtl_device_get_gpu_timestamp(mtl_device *dev);
+diff --git a/src/kosmickrisp/bridge/mtl_device.m b/src/kosmickrisp/bridge/mtl_device.m
+index 575c1301..c358f3c0 100644
+--- a/src/kosmickrisp/bridge/mtl_device.m
++++ b/src/kosmickrisp/bridge/mtl_device.m
+@@ -202,6 +202,15 @@ mtl_device_max_argument_buffer_sampler_count(mtl_device *dev)
+    }
+ }
+ 
++bool
++mtl_device_supports_bc_texture_compression(mtl_device *dev)
++{
++   @autoreleasepool {
++      id<MTLDevice> device = (id<MTLDevice>)dev;
++      return device.supportsBCTextureCompression;
++   }
++}
++
+ /* Timestamp query */
+ uint64_t
+ mtl_device_get_gpu_timestamp(mtl_device *dev)
+diff --git a/src/kosmickrisp/bridge/stubs/mtl_device.c b/src/kosmickrisp/bridge/stubs/mtl_device.c
+index 93a4c16a..555f5d38 100644
+--- a/src/kosmickrisp/bridge/stubs/mtl_device.c
++++ b/src/kosmickrisp/bridge/stubs/mtl_device.c
+@@ -95,6 +95,12 @@ mtl_device_max_argument_buffer_sampler_count(mtl_device *dev)
+    return 0u;
+ }
+ 
++bool
++mtl_device_supports_bc_texture_compression(mtl_device *dev)
++{
++   return false;
++}
++
+ /* Timestamp query */
+ uint64_t
+ mtl_device_get_gpu_timestamp(mtl_device *dev)
+diff --git a/src/kosmickrisp/vulkan/kk_image.c b/src/kosmickrisp/vulkan/kk_image.c
+index 0bf5735f..bdfc0043 100644
+--- a/src/kosmickrisp/vulkan/kk_image.c
++++ b/src/kosmickrisp/vulkan/kk_image.c
+@@ -22,6 +22,32 @@
+ #include "vk_format.h"
+ #include "wsi_common_private.h"
+ 
++static bool
++vk_format_is_bc(VkFormat format)
++{
++   switch (format) {
++   case VK_FORMAT_BC1_RGB_SRGB_BLOCK:
++   case VK_FORMAT_BC1_RGB_UNORM_BLOCK:
++   case VK_FORMAT_BC1_RGBA_SRGB_BLOCK:
++   case VK_FORMAT_BC1_RGBA_UNORM_BLOCK:
++   case VK_FORMAT_BC2_SRGB_BLOCK:
++   case VK_FORMAT_BC2_UNORM_BLOCK:
++   case VK_FORMAT_BC3_UNORM_BLOCK:
++   case VK_FORMAT_BC3_SRGB_BLOCK:
++   case VK_FORMAT_BC4_UNORM_BLOCK:
++   case VK_FORMAT_BC4_SNORM_BLOCK:
++   case VK_FORMAT_BC5_UNORM_BLOCK:
++   case VK_FORMAT_BC5_SNORM_BLOCK:
++   case VK_FORMAT_BC6H_UFLOAT_BLOCK:
++   case VK_FORMAT_BC6H_SFLOAT_BLOCK:
++   case VK_FORMAT_BC7_UNORM_BLOCK:
++   case VK_FORMAT_BC7_SRGB_BLOCK:
++      return true;
++   default:
++      return false;
++   }
++}
++
+ static VkFormatFeatureFlags2
+ kk_get_image_plane_format_features(struct kk_physical_device *pdev,
+                                    VkFormat vk_format, VkImageTiling tiling,
+@@ -29,6 +55,10 @@ kk_get_image_plane_format_features(struct kk_physical_device *pdev,
+ {
+    VkFormatFeatureFlags2 features = 0;
+ 
++   if (!pdev->info.supports_bc_texture_compression &&
++       vk_format_is_bc(vk_format))
++      return 0;
++
+    /* Metal does not support linear tiling for compressed formats */
+    if (tiling == VK_IMAGE_TILING_LINEAR && vk_format_is_compressed(vk_format))
+       return 0;
+@@ -706,6 +736,12 @@ kk_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo,
+    struct kk_image *image;
+    VkResult result;
+ 
++   /* Reject even callers that skipped the format query, before Metal
++    * validates the texture descriptor for the image's heap layout. */
++   if (!pdev->info.supports_bc_texture_compression &&
++       vk_format_is_bc(pCreateInfo->format))
++      return vk_error(dev, VK_ERROR_FORMAT_NOT_SUPPORTED);
++
+    if (wsi_common_is_swapchain_image(pCreateInfo))
+       return wsi_common_create_swapchain_image(&pdev->wsi_device, pCreateInfo,
+                                                pImage);
+diff --git a/src/kosmickrisp/vulkan/kk_physical_device.c b/src/kosmickrisp/vulkan/kk_physical_device.c
+index c1930849..ce50339c 100644
+--- a/src/kosmickrisp/vulkan/kk_physical_device.c
++++ b/src/kosmickrisp/vulkan/kk_physical_device.c
+@@ -302,7 +302,7 @@ kk_get_device_features(
+       .shaderUniformBufferArrayDynamicIndexing = true,
+       .tessellationShader = true,
+       .textureCompressionASTC_LDR = true,
+-      .textureCompressionBC = true,
++      .textureCompressionBC = pdev->info.supports_bc_texture_compression,
+       .textureCompressionETC2 = true,
+       .vertexPipelineStoresAndAtomics = true,
+ 
+@@ -1180,6 +1180,8 @@ get_metal_limits(struct kk_physical_device *pdev)
+       mtl_device_max_buffer_length(pdev->mtl_dev_handle);
+    pdev->info.max_sampler_count =
+       mtl_device_max_argument_buffer_sampler_count(pdev->mtl_dev_handle);
++   pdev->info.supports_bc_texture_compression =
++      mtl_device_supports_bc_texture_compression(pdev->mtl_dev_handle);
+    pdev->info.gpu_apple_family =
+       mtl_device_get_gpu_apple_family(pdev->mtl_dev_handle);
+ 
+diff --git a/src/kosmickrisp/vulkan/kk_physical_device.h b/src/kosmickrisp/vulkan/kk_physical_device.h
+index a13986ab..b2dd922e 100644
+--- a/src/kosmickrisp/vulkan/kk_physical_device.h
++++ b/src/kosmickrisp/vulkan/kk_physical_device.h
+@@ -46,6 +46,7 @@ struct kk_device_info {
+    uint32_t rendering_tile_width;
+    uint32_t rendering_tile_height;
+    VkSampleCountFlags supported_sample_counts;
++   bool supports_bc_texture_compression;
+ };
+ 
+ struct kk_env_settings {
+-- 
+2.56.1
+

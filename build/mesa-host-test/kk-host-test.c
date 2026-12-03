@@ -2148,6 +2148,123 @@ check_descriptor_replay(VkPhysicalDevice pd)
    return 0;
 }
 
+static int
+check_bc_formats(VkPhysicalDevice pd, bool supported)
+{
+   IPROC(vkGetPhysicalDeviceFeatures2);
+   IPROC(vkGetPhysicalDeviceFormatProperties2);
+   IPROC(vkGetPhysicalDeviceImageFormatProperties2);
+
+   VkPhysicalDeviceFeatures2 features = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+   };
+   vkGetPhysicalDeviceFeatures2(pd, &features);
+   if (!!features.features.textureCompressionBC != supported) {
+      fprintf(stderr, "unexpected textureCompressionBC (expected %d)\n", supported);
+      return 1;
+   }
+
+   const VkFormat formats[] = {
+      VK_FORMAT_R8G8B8A8_UNORM,
+      VK_FORMAT_BC1_RGB_UNORM_BLOCK, VK_FORMAT_BC1_RGB_SRGB_BLOCK,
+      VK_FORMAT_BC1_RGBA_UNORM_BLOCK, VK_FORMAT_BC1_RGBA_SRGB_BLOCK,
+      VK_FORMAT_BC2_UNORM_BLOCK, VK_FORMAT_BC2_SRGB_BLOCK,
+      VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK,
+      VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC4_SNORM_BLOCK,
+      VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_BC5_SNORM_BLOCK,
+      VK_FORMAT_BC6H_UFLOAT_BLOCK, VK_FORMAT_BC6H_SFLOAT_BLOCK,
+      VK_FORMAT_BC7_UNORM_BLOCK, VK_FORMAT_BC7_SRGB_BLOCK,
+   };
+   for (unsigned i = 0; i < sizeof(formats) / sizeof(formats[0]); ++i) {
+      const bool expects_format = i == 0 || supported;
+      VkFormatProperties3 props3 = {
+         .sType = VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_3,
+      };
+      VkFormatProperties2 props2 = {
+         .sType = VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2,
+         .pNext = &props3,
+      };
+      vkGetPhysicalDeviceFormatProperties2(pd, formats[i], &props2);
+      const VkFormatProperties legacy = props2.formatProperties;
+      const bool sampled =
+         (legacy.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) &&
+         (props3.optimalTilingFeatures & VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT);
+      const bool has_features =
+         legacy.linearTilingFeatures || legacy.optimalTilingFeatures ||
+         legacy.bufferFeatures || props3.linearTilingFeatures ||
+         props3.optimalTilingFeatures || props3.bufferFeatures;
+      if (expects_format ? !sampled : has_features) {
+         fprintf(stderr, "unexpected properties for VkFormat %d\n", formats[i]);
+         return 1;
+      }
+
+      const VkPhysicalDeviceImageFormatInfo2 info = {
+         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2,
+         .format = formats[i],
+         .type = VK_IMAGE_TYPE_2D,
+         .tiling = VK_IMAGE_TILING_OPTIMAL,
+         .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+      };
+      VkImageFormatProperties2 props = {
+         .sType = VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2,
+      };
+      VkResult result = vkGetPhysicalDeviceImageFormatProperties2(pd, &info, &props);
+      if (result != (expects_format ? VK_SUCCESS : VK_ERROR_FORMAT_NOT_SUPPORTED)) {
+         fprintf(stderr, "unexpected image format result %d for VkFormat %d\n",
+                 result, formats[i]);
+         return 1;
+      }
+   }
+
+   /* Some clients create images without a format query. Exercise the
+    * driver's guard in addition to the advertised capability. */
+   IPROC(vkCreateDevice);
+   IPROC(vkCreateImage);
+   IPROC(vkDestroyImage);
+   IPROC(vkDestroyDevice);
+   float priority = 1.0f;
+   const VkDeviceQueueCreateInfo queue = {
+      .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+      .queueFamilyIndex = 0,
+      .queueCount = 1,
+      .pQueuePriorities = &priority,
+   };
+   const VkPhysicalDeviceFeatures enabled = {
+      .textureCompressionBC = supported,
+   };
+   const VkDeviceCreateInfo device = {
+      .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+      .queueCreateInfoCount = 1,
+      .pQueueCreateInfos = &queue,
+      .pEnabledFeatures = &enabled,
+   };
+   const VkImageCreateInfo image = {
+      .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+      .imageType = VK_IMAGE_TYPE_2D,
+      .format = VK_FORMAT_BC1_RGBA_UNORM_BLOCK,
+      .extent = {4, 4, 1},
+      .mipLevels = 1,
+      .arrayLayers = 1,
+      .samples = VK_SAMPLE_COUNT_1_BIT,
+      .tiling = VK_IMAGE_TILING_OPTIMAL,
+      .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+   };
+   VkDevice test_device;
+   VkImage test_image;
+   CHECK(vkCreateDevice(pd, &device, NULL, &test_device));
+   const VkResult result = vkCreateImage(test_device, &image, NULL, &test_image);
+   if (result == VK_SUCCESS)
+      vkDestroyImage(test_device, test_image, NULL);
+   vkDestroyDevice(test_device, NULL);
+   if (result != (supported ? VK_SUCCESS : VK_ERROR_FORMAT_NOT_SUPPORTED)) {
+      fprintf(stderr, "unexpected vkCreateImage result %d for BC1\n", result);
+      return 1;
+   }
+
+   printf("ok BC capabilities and image format properties (Metal BC %d)\n", supported);
+   return 0;
+}
+
 int
 main(int argc, char **argv)
 {
@@ -2194,6 +2311,20 @@ main(int argc, char **argv)
       fprintf(stderr, "no physical device\n");
       return 1;
    }
+
+   if (check_bc_formats(pd, true))
+      return 1;
+   IPROC(vkDestroyInstance);
+   VkInstance no_bc_inst;
+   VkPhysicalDevice no_bc_pd;
+   uint32_t no_bc_count = 1;
+   setenv("KK_MOCK_NO_BC", "1", 1);
+   CHECK(vkCreateInstance(&ici, NULL, &no_bc_inst));
+   CHECK(vkEnumeratePhysicalDevices(no_bc_inst, &no_bc_count, &no_bc_pd));
+   unsetenv("KK_MOCK_NO_BC");
+   if (no_bc_count != 1 || check_bc_formats(no_bc_pd, false))
+      return 1;
+   vkDestroyInstance(no_bc_inst, NULL);
 
    IPROC(vkGetPhysicalDeviceProperties);
    IPROC(vkGetPhysicalDeviceFeatures2);

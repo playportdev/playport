@@ -312,6 +312,7 @@ body("mtl_device_get_name", 'snprintf(buffer, 256, "Mock Apple A19 Pro GPU");')
 body("mtl_device_get_architecture_name", 'snprintf(buffer, 256, "applegpu_g18p");')
 body("mtl_device_get_gpu_apple_family", "return 10u;")
 body("mtl_device_get_registry_id", "return 1u;")
+body("mtl_device_supports_bc_texture_compression", 'return !getenv("KK_MOCK_NO_BC");')
 body("mtl_device_supports_sample_count", "return KK_MOCK_SAMPLE_COUNT_OK(sample_count);")
 # A pipeline's raster sample count must match its attachments', and a render
 # pass without attachments takes its default: one the device does not support
