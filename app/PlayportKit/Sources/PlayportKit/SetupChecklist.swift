@@ -89,55 +89,55 @@ public enum SetupChecklist {
         switch step {
         case .pairing:
             if !f.jit.usesPairing {
-                return SetupItem(step: step, done: true, title: "JIT from \(f.jit.label)",
+                return SetupItem(step: step, done: true, title: PlayportText.choose("JIT from \(f.jit.label)", zhHans: "JIT 来源：\(f.jit.label)"),
                                  detail: f.jit == .stikDebug
-                                     ? "Play opens StikDebug, which enables JIT and comes back. Keep it installed."
-                                     : "Play waits for JIT from another app, such as LiveContainer's Launch with JIT, with the universal.js script.",
+                                     ? PlayportText.choose("Play opens StikDebug, which enables JIT and comes back. Keep it installed.", zhHans: "启动时会打开 StikDebug，启用 JIT 后自动返回。请保留该应用。")
+                                     : PlayportText.choose("Play waits for JIT from another app, such as LiveContainer's Launch with JIT, with the universal.js script.", zhHans: "启动时会等待其他应用启用 JIT，例如使用 LiveContainer 的 JIT 启动功能和 universal.js 脚本。"),
                                  action: nil)
             }
             if f.pairsOnPhone {
-                return SetupItem(step: step, done: f.pairing, title: "Pairing",
-                                 detail: f.pairing ? "This iPhone is paired with itself, so games run fast."
-                                     : "Games need JIT, and pairing lets Playport turn it on by itself. Made on this iPhone; iOS asks you to approve it.",
-                                 action: f.pairing ? "Pair again" : "Pair this iPhone")
+                return SetupItem(step: step, done: f.pairing, title: PlayportText.choose("Pairing", zhHans: "设备配对"),
+                                 detail: f.pairing ? PlayportText.choose("This iPhone is paired with itself, so games run fast.", zhHans: "本机配对完成，游戏可使用 JIT 加速。")
+                                     : PlayportText.choose("Games need JIT, and pairing lets Playport turn it on by itself. Made on this iPhone; iOS asks you to approve it.", zhHans: "运行游戏需要 JIT。完成配对后，Playport 可自行开启 JIT。请在本机按系统提示确认配对。"),
+                                 action: f.pairing ? PlayportText.choose("Pair again", zhHans: "重新配对") : PlayportText.choose("Pair this iPhone", zhHans: "配对此设备"))
             }
-            return SetupItem(step: step, done: f.pairing, title: "Pairing file",
-                             detail: f.pairing ? "Imported, so games run fast."
-                                 : "Games need JIT, and a pairing file lets Playport turn it on by itself. Made once on a computer; pick it from Files.",
-                             action: f.pairing ? "Choose another file" : "Choose file")
+            return SetupItem(step: step, done: f.pairing, title: PlayportText.choose("Pairing file", zhHans: "配对文件"),
+                             detail: f.pairing ? PlayportText.choose("Imported, so games run fast.", zhHans: "已导入，游戏可使用 JIT 加速。")
+                                 : PlayportText.choose("Games need JIT, and a pairing file lets Playport turn it on by itself. Made once on a computer; pick it from Files.", zhHans: "运行游戏需要 JIT。请在电脑上生成一次配对文件，再从“文件”中选取，让 Playport 自动启用 JIT。"),
+                             action: f.pairing ? PlayportText.choose("Choose another file", zhHans: "选择其他文件") : PlayportText.choose("Choose file", zhHans: "选择文件"))
         case .vpn:
             if !f.jit.usesTunnel {
                 return SetupItem(step: step, done: true, title: "LocalDevVPN",
-                                 detail: "Playport does not need it while JIT comes from another app.", action: nil)
+                                 detail: PlayportText.choose("Playport does not need it while JIT comes from another app.", zhHans: "使用其他应用提供的 JIT 时，无需启用此项。"), action: nil)
             }
             let up = f.tunnelUp == true
             return SetupItem(step: step, done: up, title: "LocalDevVPN",
-                             detail: up ? "Connected. Keep it on while you play."
-                                 : f.tunnelUp == nil ? "Checking…" : "Install it and turn it on. Keep it on while you play.",
-                             action: up ? nil : "Turn it on")
+                             detail: up ? PlayportText.choose("Connected. Keep it on while you play.", zhHans: "已连接。游戏期间请保持开启。")
+                                 : f.tunnelUp == nil ? PlayportText.choose("Checking…", zhHans: "检查中…") : PlayportText.choose("Install it and turn it on. Keep it on while you play.", zhHans: "请安装并启用，游戏期间保持开启。"),
+                             action: up ? nil : PlayportText.choose("Turn it on", zhHans: "开启"))
         case .memory:
             let on = f.memoryEntitled == true
             let detail: String
             if on {
-                detail = "Increased Memory Limit is on: games get all the memory this iPhone gives."
+                detail = PlayportText.choose("Increased Memory Limit is on: games get all the memory this iPhone gives.", zhHans: "已提高内存上限，游戏可使用本机允许的最大内存。")
             } else if f.memorySkipped {
-                detail = "Not now. Smaller games play; bigger ones need Increased Memory Limit."
+                detail = PlayportText.choose("Not now. Smaller games play; bigger ones need Increased Memory Limit.", zhHans: "已暂时跳过。小型游戏可以运行，大型游戏需要提高内存上限。")
             } else if f.memoryEntitled == nil {
-                detail = "Playport could not read its signature. Bigger games need Increased Memory Limit."
+                detail = PlayportText.choose("Playport could not read its signature. Bigger games need Increased Memory Limit.", zhHans: "无法读取 Playport 签名。大型游戏需要提高内存上限。")
             } else {
-                detail = "This copy was signed without Increased Memory Limit, so bigger games will not start."
+                detail = PlayportText.choose("This copy was signed without Increased Memory Limit, so bigger games will not start.", zhHans: "此版本签名时未保留提高内存上限的权限，无法启动大型游戏。")
             }
-            return SetupItem(step: step, done: on || f.memorySkipped, title: "Memory", detail: detail,
-                             action: on ? nil : "How to fix")
+            return SetupItem(step: step, done: on || f.memorySkipped, title: PlayportText.choose("Memory", zhHans: "内存"), detail: detail,
+                             action: on ? nil : PlayportText.choose("How to fix", zhHans: "如何解决"))
         case .steam:
             let done = f.accountSignedIn == true
             let stores = f.signedInStores
-            let named = stores.count > 1 ? stores.dropLast().joined(separator: ", ") + " and " + stores.last! : stores.first ?? ""
-            return SetupItem(step: step, done: done || f.steamSkipped, title: "Accounts",
-                             detail: done ? "Signed in to \(named): your games, and Steam's cloud saves and achievements."
-                                 : f.steamSkipped ? "Not now. Sign in to Steam, GOG or Epic Games any time in Settings › Accounts, or add games from Files."
-                                 : "Optional. Sign in to Steam, GOG or Epic Games for your games, or add games from Files.",
-                             action: done ? nil : "Sign in")
+            let named = stores.count > 1 ? stores.dropLast().joined(separator: ", ") + PlayportText.choose(" and ", zhHans: " 和 ") + stores.last! : stores.first ?? ""
+            return SetupItem(step: step, done: done || f.steamSkipped, title: PlayportText.choose("Accounts", zhHans: "账号"),
+                             detail: done ? PlayportText.choose("Signed in to \(named): your games, and Steam's cloud saves and achievements.", zhHans: "已登录 \(named)，可使用游戏库、Steam 云存档与成就。")
+                                 : f.steamSkipped ? PlayportText.choose("Not now. Sign in to Steam, GOG or Epic Games any time in Settings › Accounts, or add games from Files.", zhHans: "暂时跳过。随时可在“设置 › 账号”登录 Steam、GOG 或 Epic Games，也可从“文件”添加游戏。")
+                                 : PlayportText.choose("Optional. Sign in to Steam, GOG or Epic Games for your games, or add games from Files.", zhHans: "可选。登录 Steam、GOG 或 Epic Games 获取游戏，也可以从“文件”添加。"),
+                             action: done ? nil : PlayportText.choose("Sign in", zhHans: "登录"))
         }
     }
 
@@ -201,20 +201,20 @@ public enum SetupChecklist {
         guard f.jit.usesPairing else { return .go }
         if !f.pairing {
             return f.pairsOnPhone ? .fixesItself(.pairing)
-                : .needs(.pairing, "Playport needs a pairing file to run games. Choose it from Files on the Pairing file step.")
+                : .needs(.pairing, PlayportText.choose("Playport needs a pairing file to run games. Choose it from Files on the Pairing file step.", zhHans: "运行游戏需要配对文件。请在“配对文件”步骤中从“文件”选取。"))
         }
         if f.tunnelUp != true { return .fixesItself(.vpn) }
         return .go
     }
 
     /// The launch screen drops it once a controller connects.
-    public static let noController = "No controller connected. Connect one now to play with it."
+    public static let noController = PlayportText.choose("No controller connected. Connect one now to play with it.", zhHans: "未连接手柄。连接后即可使用。")
 
     /// What does not stop a launch but is worth saying on its launch screen.
     public static func notes(_ f: SetupFacts, steamGame: Bool) -> [String] {
         var n: [String] = []
         if f.controller == nil { n.append(noController) }
-        if steamGame, f.steamSignedIn == false { n.append("Steam is signed out: cloud saves and achievements wait until you sign in.") }
+        if steamGame, f.steamSignedIn == false { n.append(PlayportText.choose("Steam is signed out: cloud saves and achievements wait until you sign in.", zhHans: "已退出 Steam，登录后才能同步云存档与成就。")) }
         return n
     }
 

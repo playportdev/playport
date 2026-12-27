@@ -28,18 +28,18 @@ extension ControllerMap.Mode {
     /// The page's switch and Game options' value (ControllerMapping.dc.html).
     public var title: String {
         switch self {
-        case .controller: "As a controller"
-        case .keyboardMouse: "As keyboard & mouse"
-        case .custom: "Custom"
+        case .controller: PlayportText.choose("As a controller", zhHans: "手柄模式")
+        case .keyboardMouse: PlayportText.choose("As keyboard & mouse", zhHans: "键鼠模式")
+        case .custom: PlayportText.choose("Custom", zhHans: "自定义")
         }
     }
 
     /// The in-game menu's narrower panel.
     public var shortTitle: String {
         switch self {
-        case .controller: "Pad"
-        case .keyboardMouse: "Keys & mouse"
-        case .custom: "Custom"
+        case .controller: PlayportText.choose("Pad", zhHans: "手柄")
+        case .keyboardMouse: PlayportText.choose("Keys & mouse", zhHans: "键鼠")
+        case .custom: PlayportText.choose("Custom", zhHans: "自定义")
         }
     }
 }
@@ -50,9 +50,9 @@ public enum ControllerMapRow: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .leftStick: "L stick"
-        case .rightStick: "R stick"
-        case .dpad: "D-pad"
+        case .leftStick: PlayportText.choose("L stick", zhHans: "左摇杆")
+        case .rightStick: PlayportText.choose("R stick", zhHans: "右摇杆")
+        case .dpad: PlayportText.choose("D-pad", zhHans: "方向键")
         default: pad.map(ActionText.pad) ?? rawValue
         }
     }
@@ -239,11 +239,11 @@ public enum ControllerMapEdit {
         if let s = row.stick {
             let whole = isWhole(s, in: b)
             var out = [
-                ControllerMapPart(id: "whole", label: "Whole stick", detail: "Mouse look, or a pad's stick", kind: .whole, on: whole),
+                ControllerMapPart(id: "whole", label: PlayportText.choose("Whole stick", zhHans: "整个摇杆"), detail: PlayportText.choose("Mouse look, or a pad's stick", zhHans: "鼠标视角或手柄摇杆"), kind: .whole, on: whole),
                 ControllerMapPart(id: "directions", label: "Four directions", detail: "A key or button each", kind: .directions, on: !whole),
             ]
             if whole {
-                out.append(part(.control(s), "What it does"))
+                out.append(part(.control(s), PlayportText.choose("What it does", zhHans: "功能说明")))
             } else {
                 out += ControllerMapRow.directionOrder.map { part(.stickDirection(s, $0), $0.title) }
             }
@@ -271,7 +271,7 @@ public enum ControllerMapEdit {
         case .control(let c) where row == .dpad: ActionText.pad(c)
         default: row.title
         }
-        return "What \(part) presses"
+        return PlayportText.choose("What \(part) presses", zhHans: "\(part) 对应的按键")
     }
 }
 
@@ -307,11 +307,11 @@ public enum ControllerMapConfirm: String, Sendable {
 
     public var title: String {
         switch self {
-        case .resetAll: "Reset every input?"
+        case .resetAll: PlayportText.choose("Reset every input?", zhHans: "重置所有按键？")
         case .copyPreset: "Edit a copy of Keyboard & mouse?"
-        case .useDefault: "Use the default controller map?"
+        case .useDefault: PlayportText.choose("Use the default controller map?", zhHans: "使用默认手柄映射？")
         case .editCopy: "Edit a copy of Keyboard & mouse?"
-        case .useCustom: "Change what this input does?"
+        case .useCustom: PlayportText.choose("Change what this input does?", zhHans: "更改此输入的功能？")
         }
     }
 
@@ -319,8 +319,8 @@ public enum ControllerMapConfirm: String, Sendable {
         switch self {
         case .resetAll: "Every input goes back to what Keyboard & mouse does."
         case .copyPreset: "Custom already has your own changes."
-        case .useDefault: "This game's Custom map has your own changes. Using the default replaces them with Settings' map."
-        case .editCopy: "Keyboard & mouse is read only. Custom starts as a copy of it, and this input's editor opens."
+        case .useDefault: PlayportText.choose("This game's Custom map has your own changes. Using the default replaces them with Settings' map.", zhHans: "你已修改此游戏的自定义映射。恢复默认会以设置中的映射覆盖这些更改。")
+        case .editCopy: PlayportText.choose("Keyboard & mouse is read only. Custom starts as a copy of it, and this input's editor opens.", zhHans: "“键鼠”预设为只读。将复制为自定义配置，并打开此按键的编辑器。")
         case .useCustom: "As a controller, the game sees the controller as it is. Custom maps each input to a key, "
             + "the mouse or a button; this input's editor opens."
         }
@@ -329,11 +329,11 @@ public enum ControllerMapConfirm: String, Sendable {
     /// (id, label); the first is the default and keeps the player's table.
     public var options: [(id: String, label: String)] {
         switch self {
-        case .resetAll: [("keep", "Keep my changes"), ("reset", "Reset all to Keyboard & mouse")]
-        case .copyPreset: [("keep", "Use my Custom map"), ("reset", "Start again from Keyboard & mouse")]
-        case .useDefault: [("keep", "Keep my changes"), ("reset", "Use Settings' map")]
-        case .editCopy: [("keep", "Not now"), ("reset", "Edit a copy")]
-        case .useCustom: [("keep", "Keep As a controller"), ("custom", "Switch to Custom")]
+        case .resetAll: [("keep", PlayportText.choose("Keep my changes", zhHans: "保留我的更改")), ("reset", PlayportText.choose("Reset all to Keyboard & mouse", zhHans: "全部重置为键鼠模式"))]
+        case .copyPreset: [("keep", PlayportText.choose("Use my Custom map", zhHans: "使用我的自定义映射")), ("reset", PlayportText.choose("Start again from Keyboard & mouse", zhHans: "从键鼠预设重新开始"))]
+        case .useDefault: [("keep", PlayportText.choose("Keep my changes", zhHans: "保留我的更改")), ("reset", PlayportText.choose("Use Settings' map", zhHans: "使用设置中的映射"))]
+        case .editCopy: [("keep", PlayportText.choose("Not now", zhHans: "暂不")), ("reset", "Edit a copy")]
+        case .useCustom: [("keep", PlayportText.choose("Keep As a controller", zhHans: "保持手柄模式")), ("custom", PlayportText.choose("Switch to Custom", zhHans: "切换到自定义"))]
         }
     }
 
@@ -372,10 +372,10 @@ public enum ControllerMapConfirm: String, Sendable {
 extension StickDirection {
     public var title: String {
         switch self {
-        case .up: "Up"
-        case .down: "Down"
-        case .left: "Left"
-        case .right: "Right"
+        case .up: PlayportText.choose("Up", zhHans: "上")
+        case .down: PlayportText.choose("Down", zhHans: "下")
+        case .left: PlayportText.choose("Left", zhHans: "左")
+        case .right: PlayportText.choose("Right", zhHans: "右")
         }
     }
 }
@@ -399,10 +399,10 @@ extension ActionText {
     public static func short(_ a: InputAction?) -> String {
         switch a {
         case nil: "–"
-        case .mouse(.left)?: "Left"
-        case .mouse(.right)?: "Right"
+        case .mouse(.left)?: PlayportText.choose("Left", zhHans: "左键")
+        case .mouse(.right)?: PlayportText.choose("Right", zhHans: "右键")
         case .mouse(.middle)?: "Middle"
-        case .mouse(.move)?: "Mouse"
+        case .mouse(.move)?: PlayportText.choose("Mouse", zhHans: "鼠标")
         case .playport?: "Playport"
         default: name(a)
         }

@@ -9,13 +9,13 @@ public enum PointerHint {
     public static func text(from before: (tool: PointerTool?, trackpad: Bool),
                             to after: (tool: PointerTool?, trackpad: Bool)) -> String? {
         if after.trackpad != before.trackpad {
-            return after.trackpad ? "Trackpad: drag to move the pointer, tap to click" : "Tap to click: the pointer goes where you touch"
+            return after.trackpad ? "Trackpad: drag to move the pointer, tap to click" : PlayportText.choose("Tap to click: the pointer goes where you touch", zhHans: "轻点即单击，指针会移到触摸的位置")
         }
         guard after.tool != before.tool, let tool = after.tool else { return nil }
         return switch tool {
-        case .rightClick: "Right click is on: your next tap right-clicks"
-        case .hover: "Hover is on: your finger moves the pointer without clicking"
-        case .scroll: "Scroll is on: drag to scroll"
+        case .rightClick: PlayportText.choose("Right click is on: your next tap right-clicks", zhHans: "右键模式已开启，下次轻点相当于单击鼠标右键")
+        case .hover: PlayportText.choose("Hover is on: your finger moves the pointer without clicking", zhHans: "悬停已开启：手指只移动指针，不会点击")
+        case .scroll: PlayportText.choose("Scroll is on: drag to scroll", zhHans: "滚动模式已开启，拖动即可滚动")
         case .trackpad: nil
         }
     }

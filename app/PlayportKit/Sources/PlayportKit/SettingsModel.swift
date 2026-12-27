@@ -23,15 +23,15 @@ public enum SettingsSection: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .accounts: "Accounts"
-        case .graphics: "Graphics"
-        case .downloads: "Downloads"
-        case .controls: "Controls"
-        case .storage: "Storage"
-        case .setup: "Setup check"
-        case .about: "About"
-        case .launchers: "Launchers"
-        case .developer: "Developer"
+        case .accounts: PlayportText.choose("Accounts", zhHans: "账号")
+        case .graphics: PlayportText.choose("Graphics", zhHans: "图形")
+        case .downloads: PlayportText.choose("Downloads", zhHans: "下载")
+        case .controls: PlayportText.choose("Controls", zhHans: "操控")
+        case .storage: PlayportText.choose("Storage", zhHans: "存储")
+        case .setup: PlayportText.choose("Setup check", zhHans: "环境检查")
+        case .about: PlayportText.choose("About", zhHans: "关于")
+        case .launchers: PlayportText.choose("Launchers", zhHans: "启动器")
+        case .developer: PlayportText.choose("Developer", zhHans: "开发者")
         }
     }
 
@@ -88,7 +88,7 @@ public struct SettingSteps<Value: Equatable>: Sendable where Value: Sendable {
 
     /// The row's labels: the default's reads "Default · X".
     public func labels(_ name: (Value) -> String) -> [String] {
-        values.map { $0 == defaultValue ? "Default · " + name($0) : name($0) }
+        values.map { $0 == defaultValue ? PlayportText.choose("Default · ", zhHans: "默认 · ") + name($0) : name($0) }
     }
 }
 

@@ -73,11 +73,11 @@ public enum ImportError: Error, Equatable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .empty: "There is nothing to import there."
+        case .empty: PlayportText.choose("There is nothing to import there.", zhHans: "未找到可导入的内容。")
         case let .notDownloaded(n): "\(n) of its files are still in iCloud. Download the folder in Files first."
-        case let .refused(why): "Playport can't import this: \(why)"
+        case let .refused(why): PlayportText.choose("Playport can't import this: \(why)", zhHans: "无法导入：\(why)")
         case let .insufficientSpace(needed, available):
-            "Not enough free space: \(ByteCount.format(needed)) needed, \(ByteCount.format(available)) free."
+            PlayportText.choose("Not enough free space: \(ByteCount.format(needed)) needed, \(ByteCount.format(available)) free.", zhHans: "可用空间不足：需要 \(ByteCount.format(needed))，剩余 \(ByteCount.format(available))。")
         }
     }
 }

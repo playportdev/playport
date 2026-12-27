@@ -48,17 +48,17 @@ public enum NewControl: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .button: "Button"
-        case .stick: "Stick"
+        case .button: PlayportText.choose("Button", zhHans: "按键")
+        case .stick: PlayportText.choose("Stick", zhHans: "摇杆")
         case .keyStick: "W A S D"
-        case .dpad: "D-pad"
-        case .keyboard: "Touch keyboard"
-        case .lookArea: "Look area"
-        case .pointer: "Pointer"
-        case .rightClick: "Right click"
-        case .hover: "Hover"
-        case .scroll: "Scroll"
-        case .trackpad: "Trackpad"
+        case .dpad: PlayportText.choose("D-pad", zhHans: "方向键")
+        case .keyboard: PlayportText.choose("Touch keyboard", zhHans: "触屏键盘")
+        case .lookArea: PlayportText.choose("Look area", zhHans: "视角控制区域")
+        case .pointer: PlayportText.choose("Pointer", zhHans: "指针")
+        case .rightClick: PlayportText.choose("Right click", zhHans: "右键")
+        case .hover: PlayportText.choose("Hover", zhHans: "悬停")
+        case .scroll: PlayportText.choose("Scroll", zhHans: "滚动")
+        case .trackpad: PlayportText.choose("Trackpad", zhHans: "触控板")
         }
     }
 
@@ -206,7 +206,7 @@ public struct LayoutEditor: Equatable, Sendable {
         let slots: [String] = switch c.kind {
         case .button: ["Presses"]
         case .stick where c.actions.count == 1: ["Presses"]
-        case .stick, .dpad: ["Up", "Down", "Left", "Right"]
+        case .stick, .dpad: ["Up", PlayportText.choose("Down", zhHans: "下"), PlayportText.choose("Left", zhHans: "左"), PlayportText.choose("Right", zhHans: "右")]
         case .lookArea, .pointer, .tool: []
         }
         let f = frame(of: id) ?? TouchRect(x: 0, y: 0, width: 0, height: 0)
@@ -222,7 +222,7 @@ public struct LayoutEditor: Equatable, Sendable {
     public func picker(_ id: String, slot: Int, recent: [InputAction] = []) -> ActionPicker? {
         guard let c = layout.control(id), let accepts = Self.accepts(c, slot: slot) else { return nil }
         let slots = details(id)?.slots ?? []
-        let title = slots.count == 1 ? "What \(c.label) presses" : "What \(c.label) \(slots[slot].lowercased()) presses"
+        let title = slots.count == 1 ? PlayportText.choose("What \(c.label) presses", zhHans: "\(c.label) 对应的按键") : PlayportText.choose("What \(c.label) \(slots[slot].lowercased()) presses", zhHans: "\(c.label) \(slots[slot].lowercased()) 对应的按键")
         return ActionPicker(title: title, current: c.actions[slot], recent: recent, accepts: accepts)
     }
 
@@ -341,7 +341,7 @@ public struct LayoutEditor: Equatable, Sendable {
                         anchor: .center, x: 0, y: 0, width: 104, height: 104)
         case .dpad:
             let a: [InputAction] = gamepad ? [.pad(.up), .pad(.down), .pad(.left), .pad(.right)] : [key(0x26), key(0x28), key(0x25), key(0x27)]
-            c = Control(id: "dpad", kind: .dpad, actions: a, label: gamepad ? "D-pad" : "Arrows", anchor: .center, x: 0, y: 0,
+            c = Control(id: "dpad", kind: .dpad, actions: a, label: gamepad ? PlayportText.choose("D-pad", zhHans: "方向键") : "Arrows", anchor: .center, x: 0, y: 0,
                         width: 128, height: 128)
         case .keyboard:
             c = Control(id: "keyboard", actions: [.playport(.keyboard)], label: Self.label(.playport(.keyboard)), anchor: .center,
@@ -350,7 +350,7 @@ public struct LayoutEditor: Equatable, Sendable {
             c = Control(id: "look", kind: .lookArea, actions: [.mouse(.move)], label: "Look", anchor: .center, x: 0, y: 0,
                         width: ControlLayout.wholeArea, height: ControlLayout.wholeArea)
         case .pointer:
-            c = Control(id: "pointer", kind: .pointer, actions: [.mouse(.left)], label: "Pointer", anchor: .center, x: 0, y: 0,
+            c = Control(id: "pointer", kind: .pointer, actions: [.mouse(.left)], label: PlayportText.choose("Pointer", zhHans: "指针"), anchor: .center, x: 0, y: 0,
                         width: ControlLayout.wholeArea, height: ControlLayout.wholeArea)
         case .rightClick, .hover, .scroll, .trackpad:
             c = Control(id: n.rawValue, kind: .tool, actions: [], label: n.title, anchor: .center, x: 0, y: 0, width: 48, height: 48,
@@ -539,7 +539,7 @@ public struct LayoutEditor: Equatable, Sendable {
     static func label(_ a: InputAction) -> String {
         switch a {
         case .pad(let p): ActionText.pad(p)
-        case .playport(.keyboard): "Keys"
+        case .playport(.keyboard): PlayportText.choose("Keys", zhHans: "键鼠")
         default: ActionText.name(a)
         }
     }
@@ -583,11 +583,11 @@ extension ControlKind {
     /// The inspector's name for it.
     public var title: String {
         switch self {
-        case .button: "Button"
-        case .stick: "Stick"
-        case .dpad: "D-pad"
-        case .lookArea: "Look area"
-        case .pointer: "Pointer"
+        case .button: PlayportText.choose("Button", zhHans: "按键")
+        case .stick: PlayportText.choose("Stick", zhHans: "摇杆")
+        case .dpad: PlayportText.choose("D-pad", zhHans: "方向键")
+        case .lookArea: PlayportText.choose("Look area", zhHans: "视角控制区域")
+        case .pointer: PlayportText.choose("Pointer", zhHans: "指针")
         case .tool: "Tool"
         }
     }
@@ -604,9 +604,9 @@ extension ControlAnchor {
     /// The inspector's side of the screen: `left side`, `middle`, `right side`.
     public var side: String {
         switch self {
-        case .topLeading, .leading, .bottomLeading: "left side"
-        case .top, .center, .bottom: "middle"
-        case .topTrailing, .trailing, .bottomTrailing: "right side"
+        case .topLeading, .leading, .bottomLeading: PlayportText.choose("left side", zhHans: "左侧")
+        case .top, .center, .bottom: PlayportText.choose("middle", zhHans: "中间")
+        case .topTrailing, .trailing, .bottomTrailing: PlayportText.choose("right side", zhHans: "右侧")
         }
     }
 }
