@@ -78,7 +78,7 @@ final class GOGAccount: ObservableObject, DownloadDriver {
             await loadGames()
         } catch {
             log.warn("gog", "sign-in failed: \(error)")
-            self.error = InstallCopy.detailed("GOG did not accept the sign-in. Try again.", error)
+            self.error = InstallCopy.detailed(PlayportText.choose("GOG did not accept the sign-in. Try again.", zhHans: "GOG 登录失败，请重试。"), error)
         }
     }
 
@@ -88,7 +88,7 @@ final class GOGAccount: ObservableObject, DownloadDriver {
         games = []
         gamesFetchedAt = nil
         try? FileManager.default.removeItem(at: Self.cache)
-        downloads?.holdAll(of: .gog, .stopped("Paused: signed out of GOG."))
+        downloads?.holdAll(of: .gog, .stopped(PlayportText.choose("Paused: signed out of GOG.", zhHans: "已暂停：已退出 GOG。")))
         log.info("gog", "signed out; the token was deleted (GOG has no revoke endpoint, so it lapses by itself)")
     }
 
@@ -108,7 +108,7 @@ final class GOGAccount: ObservableObject, DownloadDriver {
             state = .signedOut
         } catch {
             log.warn("gog", "library failed: \(error)")
-            self.error = InstallCopy.detailed("GOG can't be reached.", error)
+            self.error = InstallCopy.detailed(PlayportText.choose("GOG can't be reached.", zhHans: "无法连接 GOG。"), error)
         }
     }
 
@@ -156,10 +156,10 @@ final class GOGAccount: ObservableObject, DownloadDriver {
     }
 
     var blocker: String? {
-        if state != .signedIn { return "Waiting for GOG" }
+        if state != .signedIn { return PlayportText.choose("Waiting for GOG", zhHans: "正在等待 GOG") }
         let net = NetworkPath.shared
-        if !net.connected { return "Waiting for a connection" }
-        if !net.mayDownload { return "Waiting for Wi-Fi" }
+        if !net.connected { return PlayportText.choose("Waiting for a connection", zhHans: "正在等待连接") }
+        if !net.mayDownload { return PlayportText.choose("Waiting for Wi-Fi", zhHans: "等待无线局域网连接") }
         return nil
     }
 
@@ -288,12 +288,12 @@ struct GOGSignInSheet: View {
                 account.signingIn = false
                 Task { await account.signIn(code: code) }
             }
-            .navigationTitle("Sign in to GOG")
+            .navigationTitle(PlayportText.choose("Sign in to GOG", zhHans: "登录 GOG"))
             .onAppear { AppDelegate.allowsPortrait = true }
             .onDisappear { AppDelegate.allowsPortrait = false }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { account.signingIn = false } }
+                ToolbarItem(placement: .cancellationAction) { Button(PlayportText.choose("Cancel", zhHans: "取消")) { account.signingIn = false } }
             }
         }
     }
@@ -345,24 +345,24 @@ struct GOGAccountSettings: View {
         PadSectionHeader(text: "GOG")
         switch account.state {
         case .unknown:
-            SettingsInfoRow(id: "gog:status", title: "Checking…", subtitle: nil)
+            SettingsInfoRow(id: "gog:status", title: PlayportText.choose("Checking…", zhHans: "检查中…"), subtitle: nil)
         case .signedOut:
-            SettingsInfoRow(id: "gog:status", title: "Not signed in", subtitle: account.error ?? "Your GOG games, installed from GOG's servers.")
-            PadRow(id: "set:gog:signin", title: "Sign in to GOG", subtitle: "On GOG's own sign-in page", accessory: .chevron,
-                   hint: "Sign in") { account.signingIn = true }
+            SettingsInfoRow(id: "gog:status", title: PlayportText.choose("Not signed in", zhHans: "未登录"), subtitle: account.error ?? PlayportText.choose("Your GOG games, installed from GOG's servers.", zhHans: "从 GOG 服务器安装的游戏。"))
+            PadRow(id: "set:gog:signin", title: PlayportText.choose("Sign in to GOG", zhHans: "登录 GOG"), subtitle: PlayportText.choose("On GOG's own sign-in page", zhHans: "通过 GOG 官方页面登录"), accessory: .chevron,
+                   hint: PlayportText.choose("Sign in", zhHans: "登录")) { account.signingIn = true }
         case .signedIn:
-            SettingsInfoRow(id: "gog:status", title: "Signed in", subtitle: "\(account.games.count) Windows games")
-            PadRow(id: "set:gog:refresh", title: "Refresh library",
-                   subtitle: account.error ?? account.gamesFetchedAt.map { "Fetched " + $0.formatted(.relative(presentation: .named)) },
-                   value: account.loading ? "Asking GOG…" : nil, hint: "Refresh") {
+            SettingsInfoRow(id: "gog:status", title: PlayportText.choose("Signed in", zhHans: "已登录"), subtitle: PlayportText.choose("\(account.games.count) Windows games", zhHans: "\(account.games.count) 款 Windows 游戏"))
+            PadRow(id: "set:gog:refresh", title: PlayportText.choose("Refresh library", zhHans: "刷新游戏库"),
+                   subtitle: account.error ?? account.gamesFetchedAt.map { PlayportText.choose("Fetched ", zhHans: "更新于") + $0.formatted(.relative(presentation: .named)) },
+                   value: account.loading ? PlayportText.choose("Asking GOG…", zhHans: "正在查询 GOG…") : nil, hint: PlayportText.choose("Refresh", zhHans: "刷新")) {
                 Task { await account.loadGames() }
             }
-            PadRow(id: "set:gog:signout", title: "Sign out", subtitle: "Installed games stay. GOG has no way to end the session, so it lapses by itself.",
-                   destructive: true, hint: "Sign out") {
+            PadRow(id: "set:gog:signout", title: PlayportText.choose("Sign out", zhHans: "退出登录"), subtitle: PlayportText.choose("Installed games stay. GOG has no way to end the session, so it lapses by itself.", zhHans: "已安装的游戏会保留。GOG 不支持主动结束会话，会话将自动过期。"),
+                   destructive: true, hint: PlayportText.choose("Sign out", zhHans: "退出登录")) {
                 PadModal.shared.picker(
-                    title: "Sign out of GOG?", context: "Settings · Accounts",
-                    note: "Installed GOG games stay and still play. Downloads from GOG pause.",
-                    options: [PadOption(id: "keep", label: "Stay signed in"), PadOption(id: "out", label: "Sign out")],
+                    title: PlayportText.choose("Sign out of GOG?", zhHans: "退出 GOG 账号？"), context: PlayportText.choose("Settings · Accounts", zhHans: "设置 · 账号"),
+                    note: PlayportText.choose("Installed GOG games stay and still play. Downloads from GOG pause.", zhHans: "已安装的 GOG 游戏仍可游玩，GOG 下载将暂停。"),
+                    options: [PadOption(id: "keep", label: PlayportText.choose("Stay signed in", zhHans: "保持登录")), PadOption(id: "out", label: PlayportText.choose("Sign out", zhHans: "退出登录"))],
                     selected: "keep") { if $0 == "out" { Task { await account.signOut() } } }
             }
         }

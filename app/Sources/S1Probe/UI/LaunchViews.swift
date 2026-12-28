@@ -64,7 +64,7 @@ struct LaunchScreen: View {
                     if slow, case .waitingForJit(let until) = launch.step {
                         LaunchSteps(current: .jit, failed: nil, dependencies: launch.installsDependencies) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Gives up in \(max(0, Int(until.timeIntervalSince(ctx.date)))) s").monospacedDigit()
+                                Text(PlayportText.choose("Gives up in \(max(0, Int(until.timeIntervalSince(ctx.date)))) s", zhHans: "\(max(0, Int(until.timeIntervalSince(ctx.date)))) 秒后超时")).monospacedDigit()
                                 Text(LaunchFix.slowJit(tunnelUp: LocalDevVPN.tunnelUp))
                             }
                         }
@@ -106,7 +106,7 @@ enum LaunchFix {
     static func slowJit(tunnelUp: Bool, method: JitMethod = JitProvider.method) -> String {
         if method == .external { return JitNote.waitingForAnotherApp }
         if !tunnelUp {
-            return "LocalDevVPN is not connected. Open LocalDevVPN and connect it: the launch goes on once JIT arrives."
+            return PlayportText.choose("LocalDevVPN is not connected. Open LocalDevVPN and connect it: the launch goes on once JIT arrives.", zhHans: "请打开 LocalDevVPN 并连接，JIT 启用后会继续启动。")
         }
         return method == .stikDebug ? JitNote.waitingForStikDebug : JitNote.waiting
     }
@@ -117,14 +117,14 @@ enum LaunchFix {
             if method == .external {
                 method.debuggerFailureMessage(detached: false, inLiveContainer: JitProvider.inLiveContainer)
             } else if !tunnelUp {
-                "LocalDevVPN is not connected. Turn it on (Y), then try again."
+                PlayportText.choose("LocalDevVPN is not connected. Turn it on (Y), then try again.", zhHans: "LocalDevVPN 未连接。请按 Y 开启后重试。")
             } else if method == .stikDebug {
-                "JIT did not arrive. Check that StikDebug is installed and set up, then try again."
+                PlayportText.choose("JIT did not arrive. Check that StikDebug is installed and set up, then try again.", zhHans: "未启用 JIT。请确认已安装并配置 StikDebug，然后重试。")
             } else {
-                "JIT did not arrive. Keep Playport in front while the game starts, then try again."
+                PlayportText.choose("JIT did not arrive. Keep Playport in front while the game starts, then try again.", zhHans: "未启用 JIT。请在启动游戏时保持 Playport 在前台，然后重试。")
             }
-        case .runtime: "Try again. If it fails again, restart the iPhone."
-        case .prerequisites, .game, .drawing: "Try again. If it fails again, check the game's files in its options."
+        case .runtime: PlayportText.choose("Try again. If it fails again, restart the iPhone.", zhHans: "请重试。若仍失败，请重启设备。")
+        case .prerequisites, .game, .drawing: PlayportText.choose("Try again. If it fails again, check the game's files in its options.", zhHans: "请重试。若仍失败，请在游戏选项中检查文件。")
         }
     }
 }
@@ -258,10 +258,10 @@ struct LaunchBar: View {
 struct LaunchTip: View {
     var body: some View {
         HStack(spacing: 6) {
-            Text("Tip: hold")
+            Text(PlayportText.choose("Tip: hold", zhHans: "提示：长按"))
             Text("⌂").font(.system(size: 11, weight: .bold)).foregroundStyle(PP.background)
                 .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 20).background(PP.text, in: Capsule())
-            Text("on your controller for the Playport menu")
+            Text(PlayportText.choose("on your controller for the Playport menu", zhHans: "手柄按键打开 Playport 菜单"))
         }
         .font(.system(size: 13))
         .foregroundStyle(PP.muted)
@@ -381,9 +381,9 @@ struct LaunchFailureView: View {
                 Spacer()
                 HStack(spacing: 18) {
                     Spacer()
-                    if m.titleID != nil { PadModalHint(button: .a, label: "Try again") { session.press(.a) } }
-                    if session.offersVPN { PadModalHint(button: .y, label: "Turn on LocalDevVPN") { session.press(.y) } }
-                    PadModalHint(button: .b, label: "Back") { session.press(.b) }
+                    if m.titleID != nil { PadModalHint(button: .a, label: PlayportText.choose("Try again", zhHans: "重试")) { session.press(.a) } }
+                    if session.offersVPN { PadModalHint(button: .y, label: PlayportText.choose("Turn on LocalDevVPN", zhHans: "开启 LocalDevVPN")) { session.press(.y) } }
+                    PadModalHint(button: .b, label: PlayportText.choose("Back", zhHans: "返回")) { session.press(.b) }
                 }
                 .padding(.horizontal, 36)
                 .frame(height: 36)
@@ -439,33 +439,33 @@ struct LaunchMessage: Codable, Equatable, Identifiable {
             return nil
         case .exited(let code):
             #if PLAYPORT_RELEASE
-            return .init(title: "\(title) stopped unexpectedly", text: "The game ended with an error.")
+            return .init(title: PlayportText.choose("\(title) stopped unexpectedly", zhHans: "\(title) 意外停止"), text: PlayportText.choose("The game ended with an error.", zhHans: "游戏因错误而退出。"))
             #else
-            return .init(title: "\(title) stopped unexpectedly", text: "It exited with code \(String(format: "0x%08X", code)).")
+            return .init(title: PlayportText.choose("\(title) stopped unexpectedly", zhHans: "\(title) 意外停止"), text: "It exited with code \(String(format: "0x%08X", code)).")
             #endif
         case .refused where SelfCheck.failure(in: line) != nil, .failed where SelfCheck.failure(in: line) != nil:
-            return .init(title: "\(title) could not start", text: SelfCheck.explanation(SelfCheck.failure(in: line)!))
+            return .init(title: PlayportText.choose("\(title) could not start", zhHans: "无法启动 \(title)"), text: SelfCheck.explanation(SelfCheck.failure(in: line)!))
         case .refused where sessionFull(line):
-            return .init(title: "Playport needs to restart",
-                         text: "Playport could not restart itself after the last game. Close it and reopen it from the Home Screen to play \(title).")
+            return .init(title: PlayportText.choose("Playport needs to restart", zhHans: "需要重启 Playport"),
+                         text: PlayportText.choose("Playport could not restart itself after the last game. Close it and reopen it from the Home Screen to play \(title).", zhHans: "上次游戏后 Playport 未能重启。请关闭后从主屏幕重新打开，即可游玩 \(title)。"))
         case .refused where line.contains(" graphics="):
-            return .init(title: "\(title) could not start",
-                         text: "This build of Playport does not include the Direct3D backend the game is set to. "
-                            + "Pick another under Graphics on its page or in Settings.")
+            return .init(title: PlayportText.choose("\(title) could not start", zhHans: "无法启动 \(title)"),
+                         text: PlayportText.choose("This build of Playport does not include the Direct3D backend the game is set to. ", zhHans: "此版本的 Playport 不包含游戏所选的 Direct3D 后端。")
+                            + PlayportText.choose("Pick another under Graphics on its page or in Settings.", zhHans: "请在游戏详情页或设置的“图形”中选择其他选项。"))
         case .refused:
-            return .init(title: "\(title) could not be found",
-                         text: "Its executable is not where the library expects it. Pull down on the library to look again.")
+            return .init(title: PlayportText.choose("\(title) could not be found", zhHans: "找不到 \(title)"),
+                         text: PlayportText.choose("Its executable is not where the library expects it. Pull down on the library to look again.", zhHans: "在预期位置找不到可执行文件，请下拉游戏库重新扫描。"))
         case .prerequisitesRan:
             // The same Play goes on after the restart (decision 0084): nothing to say.
             return nil
         case .outOfJitMemory(let part):
-            return .init(title: "\(title) ran out of JIT memory",
+            return .init(title: PlayportText.choose("\(title) ran out of JIT memory", zhHans: "\(title) 的 JIT 内存已耗尽"),
                          text: JitNote.outOfMemory(part, poolMB: outcome.poolMB))
         case .outOfEmulatorMemory:
-            return .init(title: "\(title) ran out of emulator memory",
+            return .init(title: PlayportText.choose("\(title) ran out of emulator memory", zhHans: "\(title) 的模拟器内存已耗尽"),
                          text: JitNote.outOfEmulatorMemory)
         case .failed:
-            return .init(title: "\(title) could not start", text: failedText(line, spent: spent))
+            return .init(title: PlayportText.choose("\(title) could not start", zhHans: "无法启动 \(title)"), text: failedText(line, spent: spent))
         }
     }
 
@@ -479,16 +479,16 @@ struct LaunchMessage: Codable, Equatable, Identifiable {
             if JitMethod.debuggerFailure(in: String(why)) != nil { return String(why) }
             #if PLAYPORT_RELEASE
             // The helper's raw reason is in the log; the player gets what to do.
-            if why.contains("no pairing file") { return "Import a pairing file in Settings, then try again." }
-            return "JIT could not be set up. Check that LocalDevVPN is connected, then try again."
+            if why.contains("no pairing file") { return PlayportText.choose("Import a pairing file in Settings, then try again.", zhHans: "请先在设置中导入配对文件再重试。") }
+            return PlayportText.choose("JIT could not be set up. Check that LocalDevVPN is connected, then try again.", zhHans: "JIT 设置失败。请确认 LocalDevVPN 已连接后重试。")
             #else
             return why.hasPrefix("wine_host_jit_pool_acquire")
-                ? "JIT did not arrive in time (\(why)). Check that LocalDevVPN is connected, then try again."
-                : "JIT could not be requested: \(why)."
+                ? PlayportText.choose("JIT did not arrive in time (\(why)). Check that LocalDevVPN is connected, then try again.", zhHans: "等待 JIT 超时（\(why)）。请确认 LocalDevVPN 已连接后重试。")
+                : PlayportText.choose("JIT could not be requested: \(why).", zhHans: "无法请求 JIT：\(why)。")
             #endif
         }
-        return spent ? "JIT was enabled, but the runtime or the game failed to start."
-                     : "The runtime or the game failed to start."
+        return spent ? PlayportText.choose("JIT was enabled, but the runtime or the game failed to start.", zhHans: "已启用 JIT，但运行环境或游戏启动失败。")
+                     : PlayportText.choose("The runtime or the game failed to start.", zhHans: "运行环境或游戏启动失败。")
     }
 
     /// A Play in a process that already played its title (LaunchCoordinator:

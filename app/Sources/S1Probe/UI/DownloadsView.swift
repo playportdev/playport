@@ -45,7 +45,7 @@ struct DownloadsPage: View {
                             nothing
                         }
                         if order.count > 1 {
-                            Text("Up next").font(.system(size: 11, weight: .semibold)).tracking(1.1).textCase(.uppercase)
+                            Text(PlayportText.choose("Up next", zhHans: "接下来")).font(.system(size: 11, weight: .semibold)).tracking(1.1).textCase(.uppercase)
                                 .foregroundStyle(PP.muted).padding(.top, 4)
                             ForEach(order.dropFirst()) { job in
                                 JobRow(job: job, installs: installs)
@@ -73,8 +73,8 @@ struct DownloadsPage: View {
 
     private var nothing: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Nothing downloading").font(PP.display(22)).foregroundStyle(PP.text)
-            Text("Games you install from the Library download here, one at a time. Updates queue by themselves.")
+            Text(PlayportText.choose("Nothing downloading", zhHans: "没有正在下载的游戏")).font(PP.display(22)).foregroundStyle(PP.text)
+            Text(PlayportText.choose("Games you install from the Library download here, one at a time. Updates queue by themselves.", zhHans: "从游戏库安装的游戏会在这里依次下载，更新会自动加入队列。"))
                 .font(.system(size: 13)).foregroundStyle(PP.muted)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
@@ -84,19 +84,19 @@ struct DownloadsPage: View {
 
     private var whileYouWait: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SmallCaps("While you wait")
-            Text("Downloads need Playport open. After a minute the screen dims to save power; plug in for big games.")
+            SmallCaps(PlayportText.choose("While you wait", zhHans: "等待期间"))
+            Text(PlayportText.choose("Downloads need Playport open. After a minute the screen dims to save power; plug in for big games.", zhHans: "下载时请保持 Playport 打开。一分钟后屏幕会变暗以节电，下载大型游戏时建议接入电源。"))
                 .font(.system(size: 13)).foregroundStyle(PP.soft).lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Image(systemName: "moon.fill").font(.system(size: 11))
-                Text("Dim now").font(.system(size: 13, weight: .semibold))
+                Text(PlayportText.choose("Dim now", zhHans: "立即调暗")).font(.system(size: 13, weight: .semibold))
             }
             .foregroundStyle(PP.text)
             .padding(.horizontal, 10).padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(PP.line, in: RoundedRectangle(cornerRadius: 8))
-            .padItem(Self.dimItem, hint: "Dim now", cornerRadius: 8) { DownloadDimmer.shared.dimNow() }
+            .padItem(Self.dimItem, hint: PlayportText.choose("Dim now", zhHans: "立即调暗"), cornerRadius: 8) { DownloadDimmer.shared.dimNow() }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,9 +105,9 @@ struct DownloadsPage: View {
 
     private var doneToday: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SmallCaps("Done today")
+            SmallCaps(PlayportText.choose("Done today", zhHans: "今日已完成"))
             if installs.doneToday.isEmpty {
-                Text("Nothing yet").font(.system(size: 13)).foregroundStyle(PP.muted)
+                Text(PlayportText.choose("Nothing yet", zhHans: "暂无内容")).font(.system(size: 13)).foregroundStyle(PP.muted)
             } else {
                 ForEach(Array(installs.doneToday.prefix(4).enumerated()), id: \.offset) { _, d in
                     Text(d.line).font(.system(size: 13)).foregroundStyle(PP.soft).lineLimit(1)
@@ -127,9 +127,9 @@ struct DownloadsPage: View {
         guard let id = focused, let app = key(item: id), let job = installs.jobs[app] else { return [] }
         var h: [PadHint] = []
         if app != installs.order.first?.key, !installs.suspended {
-            h.append(PadHint(button: .y, label: "Download next") { installs.downloadNext(app) })
+            h.append(PadHint(button: .y, label: PlayportText.choose("Download next", zhHans: "优先下载")) { installs.downloadNext(app) })
         }
-        h.append(PadHint(button: .x, label: "Cancel") { confirmCancel(job, installs) })
+        h.append(PadHint(button: .x, label: PlayportText.choose("Cancel", zhHans: "取消")) { confirmCancel(job, installs) })
         return h
     }
 
@@ -144,18 +144,18 @@ struct DownloadsPage: View {
     }
 
     static func toggleHint(_ job: Downloads.Job) -> String {
-        job.isRunning || job.phase == .queued ? "Pause" : "Resume"
+        job.isRunning || job.phase == .queued ? PlayportText.choose("Pause", zhHans: "暂停") : PlayportText.choose("Resume", zhHans: "继续")
     }
 
     /// X: cancel, confirmed in a picker whose default keeps the download.
     @MainActor
     static func confirmCancel(_ job: Downloads.Job, _ installs: Downloads) {
         let what = job.kind == .repair ? "repair" : job.kind == .update ? "update" : job.kind == .import ? "import" : "download"
-        let got = job.progress.map { " · deletes \(ByteCount.format($0.bytesDone))" } ?? ""
+        let got = job.progress.map { PlayportText.choose(" · deletes \(ByteCount.format($0.bytesDone))", zhHans: " · 将删除 \(ByteCount.format($0.bytesDone))") } ?? ""
         PadModal.shared.picker(
-            title: "Cancel the \(what)?", context: job.name,
-            note: job.record.automatic ? "It is not queued again until Steam has a newer version." : "What was downloaded is deleted.",
-            options: [PadOption(id: "keep", label: "Keep it"), PadOption(id: "cancel", label: "Cancel the \(what)" + got)],
+            title: PlayportText.choose("Cancel the \(what)?", zhHans: "取消\(what)？"), context: job.name,
+            note: job.record.automatic ? PlayportText.choose("It is not queued again until Steam has a newer version.", zhHans: "在 Steam 发布新版本之前不会再次加入队列。") : PlayportText.choose("What was downloaded is deleted.", zhHans: "已下载的内容将被删除。"),
+            options: [PadOption(id: "keep", label: PlayportText.choose("Keep it", zhHans: "保留")), PadOption(id: "cancel", label: PlayportText.choose("Cancel the \(what)", zhHans: "取消\(what)") + got)],
             selected: "keep") { picked in
             if picked == "cancel" { installs.discard(job.key) }
         }
@@ -252,9 +252,9 @@ private struct JobRow: View {
         } else if let b = job.record.bytes {
             parts.append(ByteCount.format(b))
         }
-        if job.record.automatic { parts.append("queued by itself") }
+        if job.record.automatic { parts.append(PlayportText.choose("queued by itself", zhHans: "自动加入队列")) }
         switch job.phase {
-        case let .paused(reason): parts.append(reason ?? "Paused")
+        case let .paused(reason): parts.append(reason ?? PlayportText.choose("Paused", zhHans: "已暂停"))
         case .queued: if let w = job.waitingFor { parts.append(w) }
         default: break
         }
@@ -274,9 +274,9 @@ struct StorageBar: View {
         let other = used > games ? used - games : 0
         VStack(spacing: 3) {
             HStack {
-                Text("Storage")
+                Text(PlayportText.choose("Storage", zhHans: "存储"))
                 Spacer()
-                Text(total > 0 ? "\(ByteCount.format(free)) free of \(ByteCount.format(total))" : "Unknown")
+                Text(total > 0 ? PlayportText.choose("\(ByteCount.format(free)) free of \(ByteCount.format(total))", zhHans: "共 \(ByteCount.format(total))，可用 \(ByteCount.format(free))") : PlayportText.choose("Unknown", zhHans: "未知"))
             }
             .font(.system(size: 11)).foregroundStyle(PP.muted)
             GeometryReader { geo in
@@ -412,14 +412,14 @@ struct DownloadModeView: View {
                             .opacity(0.75)
                         Text(queueLine).font(.system(size: 13)).foregroundStyle(Color(hex: 0x6F7885))
                     } else {
-                        Text(installs.doneToday.isEmpty ? "Nothing downloading" : "Downloads finished")
+                        Text(installs.doneToday.isEmpty ? PlayportText.choose("Nothing downloading", zhHans: "没有正在下载的游戏") : PlayportText.choose("Downloads finished", zhHans: "下载完成"))
                             .font(PP.display(24, .semibold)).foregroundStyle(Color(hex: 0x8A94A3))
                     }
                 }
                 .frame(width: 300)
                 VStack {
                     Spacer()
-                    Text("Press any button or tap to wake").font(.system(size: 13)).foregroundStyle(PP.accent.opacity(0.8))
+                    Text(PlayportText.choose("Press any button or tap to wake", zhHans: "按任意键或轻触屏幕唤醒")).font(.system(size: 13)).foregroundStyle(PP.accent.opacity(0.8))
                         .padding(.bottom, 24)
                 }
             }
@@ -438,8 +438,8 @@ struct DownloadModeView: View {
         let rate = order.first?.rate
         let remaining = order.compactMap(\.remaining).reduce(0, +)
         let time = DownloadRate.seconds(remaining: remaining, rate: rate).map(DownloadRate.duration)
-        let head = more == 0 ? "Last in the queue" : more == 1 ? "1 more in the queue" : "\(more) more in the queue"
+        let head = more == 0 ? PlayportText.choose("Last in the queue", zhHans: "队列末尾") : more == 1 ? PlayportText.choose("1 more in the queue", zhHans: "队列中还有 1 项") : PlayportText.choose("\(more) more in the queue", zhHans: "队列中还有 \(more) 项")
         guard let time else { return head }
-        return head + " · " + time + (more == 0 ? " left" : " for all")
+        return head + " · " + time + (more == 0 ? PlayportText.choose(" left", zhHans: " 后完成") : PlayportText.choose(" for all", zhHans: "（全部）"))
     }
 }

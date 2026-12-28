@@ -5,6 +5,7 @@
 // downloads (SteamInstalls) and what each game's Steam API emulator is told
 // (SteamGameProfile).
 
+import PlayportKit
 import Combine
 import Foundation
 import SteamClientKit
@@ -387,7 +388,7 @@ final class SteamAccountModel: ObservableObject {
             gamesFetchedAt = Date()
             gamesError = nil
         } catch {
-            gamesError = "Couldn't refresh your library (\(error))."
+            gamesError = PlayportText.choose("Couldn't refresh your library (\(error)).", zhHans: "无法刷新游戏库（\(error)）。")
         }
     }
 

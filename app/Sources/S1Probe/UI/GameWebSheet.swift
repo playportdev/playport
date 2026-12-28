@@ -181,16 +181,16 @@ final class GameWebSheet: ObservableObject {
             load(s.request.url, locked: false)
             return
         }
-        signInNote = "Signing in to Epic…"
+        signInNote = PlayportText.choose("Signing in to Epic…", zhHans: "正在登录 Epic…")
         Task { @MainActor in
             let code = await Self.exchangeCode()
             guard self.shown?.request == s.request else { return }
             if let code, let url = s.request.epicSignInURL(exchangeCode: code.value) {
-                signInNote = "Signed in to Epic"
+                signInNote = PlayportText.choose("Signed in to Epic", zhHans: "已登录 Epic")
                 log("signed in to Epic for the page (exchange code fetched)")
                 load(url, locked: true)
             } else {
-                signInNote = "Not signed in to Epic"
+                signInNote = PlayportText.choose("Not signed in to Epic", zhHans: "未登录 Epic")
                 log("opened without Epic's sign-in: no exchange code")
                 load(s.request.url, locked: false)
             }
@@ -241,7 +241,7 @@ struct GameWebSheetView: View {
                             ZStack {
                                 GameWebView(serial: sheet.loadSerial)
                                 if sheet.firstLoad == nil && sheet.finishedLoads == 0 {
-                                    ProgressView(sheet.signInNote ?? "Loading…").tint(.white).foregroundStyle(.white)
+                                    ProgressView(sheet.signInNote ?? PlayportText.choose("Loading…", zhHans: "加载中…")).tint(.white).foregroundStyle(.white)
                                 }
                             }
                         } else {
@@ -274,7 +274,7 @@ struct GameWebSheetView: View {
             if let note = sheet.signInNote {
                 Text(note).font(.footnote).foregroundStyle(.secondary)
             }
-            Button("Close") { sheet.close("Close") }
+            Button(PlayportText.choose("Close", zhHans: "关闭")) { sheet.close(PlayportText.choose("Close", zhHans: "关闭")) }
                 .font(.body.weight(.semibold))
             Text("Ⓑ").font(.footnote).foregroundStyle(.secondary)
         }
@@ -288,14 +288,14 @@ struct GameWebSheetView: View {
         VStack(spacing: 18) {
             Spacer()
             Image(systemName: "safari").font(.system(size: 44)).foregroundStyle(.secondary)
-            Text("\(s.title) wants to open a web page").font(.title3.weight(.semibold))
+            Text(PlayportText.choose("\(s.title) wants to open a web page", zhHans: "\(s.title) 请求打开网页")).font(.title3.weight(.semibold))
             Text(s.request.host).font(.body.monospaced()).foregroundStyle(.secondary)
-            Text("It opens here, over the game, signed in to nothing.")
+            Text(PlayportText.choose("It opens here, over the game, signed in to nothing.", zhHans: "网页将在游戏上方打开，不会自动登录任何账号。"))
                 .font(.footnote).foregroundStyle(.secondary)
             HStack(spacing: 16) {
-                Button("Not now  Ⓑ") { sheet.press(.b) }
+                Button(PlayportText.choose("Not now  Ⓑ", zhHans: "暂不  Ⓑ")) { sheet.press(.b) }
                     .buttonStyle(.bordered)
-                Button("Open  Ⓐ") { sheet.confirm() }
+                Button(PlayportText.choose("Open  Ⓐ", zhHans: "打开  Ⓐ")) { sheet.confirm() }
                     .buttonStyle(.borderedProminent)
             }
             Spacer()

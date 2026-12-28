@@ -340,22 +340,22 @@ public struct ControlLayout: Codable, Equatable, Sendable {
         ]
         if dpad == .on {
             controls.append(Control(id: "dpad", kind: .dpad, actions: [.pad(.up), .pad(.down), .pad(.left), .pad(.right)],
-                                    label: "D-pad", anchor: .bottomLeading, x: middle, y: -(zoneHeight + gap + cluster / 2),
+                                    label: PlayportText.choose("D-pad", zhHans: "方向键"), anchor: .bottomLeading, x: middle, y: -(zoneHeight + gap + cluster / 2),
                                     width: cluster, height: cluster))
         }
-        controls.append(Control(id: "leftStick", kind: .stick, actions: [.pad(.leftStick)], label: "Left stick",
+        controls.append(Control(id: "leftStick", kind: .stick, actions: [.pad(.leftStick)], label: PlayportText.choose("Left stick", zhHans: "左摇杆"),
                                 anchor: .bottomLeading, x: middle, y: -zoneHeight / 2, width: 104, height: 104,
                                 floatingZone: ControlZone(anchor: .bottomLeading, width: zoneWidth, height: zoneHeight)))
         switch rightStick {
         case .off:
             break
         case .below:
-            controls.append(Control(id: "rightStick", kind: .stick, actions: [.pad(.rightStick)], label: "Right stick",
+            controls.append(Control(id: "rightStick", kind: .stick, actions: [.pad(.rightStick)], label: PlayportText.choose("Right stick", zhHans: "右摇杆"),
                                     anchor: .bottomTrailing, x: -middle, y: -zoneHeight / 2, width: 104, height: 104,
                                     floatingZone: ControlZone(anchor: .bottomTrailing, width: zoneWidth, height: zoneHeight)))
         case .above:
             let lift = cluster + gap
-            controls.append(Control(id: "rightStick", kind: .stick, actions: [.pad(.rightStick)], label: "Right stick",
+            controls.append(Control(id: "rightStick", kind: .stick, actions: [.pad(.rightStick)], label: PlayportText.choose("Right stick", zhHans: "右摇杆"),
                                     anchor: .bottomTrailing, x: -middle, y: -(lift + aboveZoneHeight / 2), width: 104, height: 104,
                                     floatingZone: ControlZone(anchor: .bottomTrailing, y: -lift, width: zoneWidth,
                                                               height: aboveZoneHeight)))
@@ -423,14 +423,14 @@ public struct ControlLayout: Codable, Equatable, Sendable {
                     y: Double(i - 2) * step, width: side, height: side, tool: tool)
         }
         return ControlLayout(controls: [
-            Control(id: "pointer", kind: .pointer, actions: [.mouse(.left)], label: "Pointer", anchor: .center, x: 0, y: 0,
+            Control(id: "pointer", kind: .pointer, actions: [.mouse(.left)], label: PlayportText.choose("Pointer", zhHans: "指针"), anchor: .center, x: 0, y: 0,
                     width: wholeArea, height: wholeArea),
-            Control(id: "mode", kind: .tool, actions: [], label: "Trackpad", anchor: .topTrailing, x: -105, y: 22,
+            Control(id: "mode", kind: .tool, actions: [], label: PlayportText.choose("Trackpad", zhHans: "触控板"), anchor: .topTrailing, x: -105, y: 22,
                     width: 210, height: 32, tool: .trackpad),
             bar(0, "rightClick", "Right", tool: .rightClick),
-            bar(1, "hover", "Hover", tool: .hover),
-            bar(2, "scroll", "Scroll", tool: .scroll),
-            bar(3, "keyboard", "Keys", actions: [.playport(.keyboard)]),
+            bar(1, "hover", PlayportText.choose("Hover", zhHans: "悬停"), tool: .hover),
+            bar(2, "scroll", PlayportText.choose("Scroll", zhHans: "滚动"), tool: .scroll),
+            bar(3, "keyboard", PlayportText.choose("Keys", zhHans: "键鼠"), actions: [.playport(.keyboard)]),
             bar(4, "esc", "Esc", actions: [.key(0x1B, [])]),
         ])
     }

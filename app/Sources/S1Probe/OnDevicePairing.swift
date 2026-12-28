@@ -2,6 +2,7 @@
 // Device-initiated RP pairing: Apple's Bonjour advertises idevice's exact
 // identity/TXT/listener. Credentials and PIN stay in memory; JitSetup verifies
 // readiness before committing credentials to the this-device-only Keychain.
+import PlayportKit
 import Foundation
 import Relaunch
 import SwiftUI
@@ -18,7 +19,7 @@ private final class PairingSession: @unchecked Sendable {
 final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServiceDelegate {
     static let shared = OnDevicePairing()
     @Published private(set) var busy = false
-    @Published private(set) var status = "Not started"
+    @Published private(set) var status = PlayportText.choose("Not started", zhHans: "尚未开始")
     @Published private(set) var code: String?
     @Published private(set) var hasNewPairing = false
     @Published private(set) var storedNewPairing = false
@@ -34,7 +35,7 @@ final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServ
         guard !busy else { return }
         guard #available(iOS 27.0, *) else { status = "On-device pairing needs iOS 27."; completion?(nil, status); return }
         guard !BuiltInJitStatus.shared.busy, !TitleLaunch.shared.running else {
-            status = "Wait for the readiness check or game to finish."; completion?(nil, status); return
+            status = PlayportText.choose("Wait for the readiness check or game to finish.", zhHans: "请等待就绪检查或游戏结束。"); completion?(nil, status); return
         }
         self.completion = completion
         busy = true
@@ -44,19 +45,19 @@ final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServ
         let pin = String(format: "%06d", Int.random(in: 0..<1_000_000))
         code = pin
         codeWindow.show(pin)
-        status = "Starting Bonjour…"
+        status = PlayportText.choose("Starting Bonjour…", zhHans: "正在启动 Bonjour…")
         let run = PairingSession()
         attempt = run
-        background = UIApplication.shared.beginBackgroundTask(withName: "Playport pairing") {
+        background = UIApplication.shared.beginBackgroundTask(withName: PlayportText.choose("Playport pairing", zhHans: "Playport 配对")) {
             Task { @MainActor in
                 guard self.attempt === run else { return }
-                self.stop(reason: "iOS ended the background time. Return to Playport and try again.")
+                self.stop(reason: PlayportText.choose("iOS ended the background time. Return to Playport and try again.", zhHans: "系统已结束后台运行。请返回 Playport 重试。"))
             }
         }
         timeout = Task {
             try? await Task.sleep(for: .seconds(90))
             guard !Task.isCancelled, attempt === run else { return }
-            stop(reason: "No pairing completed within 90 seconds. Try again.")
+            stop(reason: PlayportText.choose("No pairing completed within 90 seconds. Try again.", zhHans: "90 秒内未完成配对，请重试。"))
         }
         BuiltInJitStatus.log("on-device pairing: starting Bonjour")
         DispatchQueue.global(qos: .userInitiated).async {
@@ -73,7 +74,7 @@ final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServ
                 guard let bytes, let context else { return }
                 Unmanaged<PairingSession>.fromOpaque(context).takeUnretainedValue().data = Data(bytes: bytes, count: len)
             }, context, run.cancel)
-            let failure = error.map { "Pairing failed [\($0.pointee.code)/\($0.pointee.sub_code)]." }
+            let failure = error.map { PlayportText.choose("Pairing failed [\($0.pointee.code)/\($0.pointee.sub_code)].", zhHans: "配对失败 [\($0.pointee.code)/\($0.pointee.sub_code)]。") }
             if let error { idevice_error_free(error) }
             let data = run.data
             DispatchQueue.main.async { OnDevicePairing.shared.finished(run: run, data: data, failure: failure) }
@@ -83,7 +84,7 @@ final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServ
     private func advertise(run: PairingSession, name: String, records: Data, port: UInt16) {
         guard attempt === run, busy, code != nil else { return }
         guard let txt = (try? JSONSerialization.jsonObject(with: records)) as? [String: String] else {
-            stop(reason: "The pairing host returned invalid Bonjour records."); return
+            stop(reason: PlayportText.choose("The pairing host returned invalid Bonjour records.", zhHans: "配对主机返回的 Bonjour 记录无效。")); return
         }
         let s = NetService(domain: "local.", type: "_remotepairing-pairable-host._tcp.", name: name, port: Int32(port))
         s.delegate = self
@@ -96,7 +97,7 @@ final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServ
 
     func netServiceDidPublish(_ sender: NetService) {
         guard service === sender else { return }
-        status = "Tap Open Settings, then Privacy & Security → Developer Mode → Pair with Playport, and enter this code. With Picture in Picture on, it stays on screen over Settings. Return here afterwards."
+        status = PlayportText.choose("Tap Open Settings, then Privacy & Security → Developer Mode → Pair with Playport, and enter this code. With Picture in Picture on, it stays on screen over Settings. Return here afterwards.", zhHans: "点“打开设置”，前往“隐私与安全性 → 开发者模式 → 与 Playport 配对”，输入此代码。开启画中画后，代码会悬浮在设置上方。完成后请返回。")
         BuiltInJitStatus.log("on-device pairing: Bonjour published")
     }
 
@@ -131,7 +132,7 @@ final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServ
         completion = nil
         if cancelled { done?(nil, status); return }
         if let failure { status = failure; BuiltInJitStatus.log("on-device pairing: \(failure)"); done?(nil, failure); return }
-        guard let data else { status = "Pairing returned no credentials."; done?(nil, status); return }
+        guard let data else { status = PlayportText.choose("Pairing returned no credentials.", zhHans: "配对未返回凭证。"); done?(nil, status); return }
         pendingData = data
         hasNewPairing = true
         status = "Paired. Preparing game debugging…"
@@ -161,9 +162,9 @@ final class OnDevicePairing: NSObject, ObservableObject, @preconcurrency NetServ
             try BuiltInJit.storeGeneratedPairing(data)
             discardCredentials()
             storedNewPairing = true
-            status = "New pairing stored in the Keychain."
+            status = PlayportText.choose("New pairing stored in the Keychain.", zhHans: "已将新配对记录保存到钥匙串。")
             BuiltInJitStatus.shared.refreshPairingAfterProbe()
-        } catch { status = "Could not store the pairing in the Keychain." }
+        } catch { status = PlayportText.choose("Could not store the pairing in the Keychain.", zhHans: "无法将配对记录保存到钥匙串。") }
     }
     #endif
 }

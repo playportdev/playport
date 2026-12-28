@@ -103,32 +103,32 @@ public enum LaunchProgress {
     /// dependencies): which install of how many, and its seconds once it, or the game's start, runs long.
     public static func status(_ stage: LaunchStage, part: LaunchPart? = nil, elapsed: TimeInterval = 0) -> String {
         switch stage {
-        case .preparing: "Getting ready…"
-        case .jit: "Waiting for JIT…"
-        case .runtime: "Starting Windows…"
+        case .preparing: PlayportText.choose("Getting ready…", zhHans: "正在准备…")
+        case .jit: PlayportText.choose("Waiting for JIT…", zhHans: "正在等待 JIT…")
+        case .runtime: PlayportText.choose("Starting Windows…", zhHans: "正在启动 Windows…")
         case .prerequisites:
-            "Installing dependencies"
+            PlayportText.choose("Installing dependencies", zhHans: "正在安装依赖组件")
                 + (part.map { $0.count > 1 ? " (\($0.index) of \($0.count))" : "" } ?? "") + "…"
-                + (elapsed >= dependencySlow ? " \(Int(elapsed)) s" : "")
-        case .game: "Starting the game…" + (elapsed >= gameSlow ? " \(Int(elapsed)) s" : "")
-        case .drawing: "Starting the game…"
+                + (elapsed >= dependencySlow ? PlayportText.choose(" \(Int(elapsed)) s", zhHans: " \(Int(elapsed)) 秒") : "")
+        case .game: PlayportText.choose("Starting the game…", zhHans: "正在启动游戏…") + (elapsed >= gameSlow ? PlayportText.choose(" \(Int(elapsed)) s", zhHans: " \(Int(elapsed)) 秒") : "")
+        case .drawing: PlayportText.choose("Starting the game…", zhHans: "正在启动游戏…")
         }
     }
 
     /// What the screen across Playport's restart between a title's dependencies and the game
     /// says (decisions 0084, 0094, 0095): the old process's last screen and the new one's first.
     public static func continuing(title: String) -> String {
-        "Dependencies installed. " + (title.isEmpty ? "Starting the game…" : "Starting \(title)…")
+        PlayportText.choose("Dependencies installed. ", zhHans: "依赖项已安装。") + (title.isEmpty ? PlayportText.choose("Starting the game…", zhHans: "正在启动游戏…") : PlayportText.choose("Starting \(title)…", zhHans: "正在启动 \(title)…"))
     }
 
     /// The listed steps' names.
     public static func stepName(_ stage: LaunchStage) -> String {
         switch stage {
-        case .preparing: "Getting ready"
+        case .preparing: PlayportText.choose("Getting ready", zhHans: "准备中")
         case .jit: "JIT"
-        case .runtime: "Runtime"
-        case .prerequisites: "Dependencies"
-        case .game, .drawing: "Game"
+        case .runtime: PlayportText.choose("Runtime", zhHans: "运行环境")
+        case .prerequisites: PlayportText.choose("Dependencies", zhHans: "依赖组件")
+        case .game, .drawing: PlayportText.choose("Game", zhHans: "游戏")
         }
     }
 

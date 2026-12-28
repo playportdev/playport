@@ -3,6 +3,7 @@
 // A dev build can also be driven through that UI from the workstation
 // (S1_MODE=ui, Dev/UIDriver.swift); a release build cannot (decisions 0009, 0012).
 
+import PlayportKit
 import Foundation
 import SwiftUI
 import UIKit
@@ -153,7 +154,7 @@ struct RootView: View {
         // or why Playport could not restart itself (UI/LaunchViews.swift, LaunchMessage).
         // A step that failed shows on the launch failure screen instead (PadModal).
         .alert(item: Binding(get: { launch.message?.step == nil ? launch.message : nil }, set: { launch.message = $0 })) { m in
-            Alert(title: Text(m.title), message: Text(m.text), dismissButton: .default(Text("OK")))
+            Alert(title: Text(m.title), message: Text(m.text), dismissButton: .default(Text(PlayportText.choose("OK", zhHans: "确定"))))
         }
     }
 }

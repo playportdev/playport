@@ -245,8 +245,8 @@ struct SetupView: View {
         let f = state.shown
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Let's get you playing").font(PP.display(30))
-                Text("A few steps, once. Playport checks them again by itself before every game.")
+                Text(PlayportText.choose("Let's get you playing", zhHans: "开始游戏前的准备")).font(PP.display(30))
+                Text(PlayportText.choose("A few steps, once. Playport checks them again by itself before every game.", zhHans: "只需设置一次。每次启动游戏前，Playport 都会自动检查。"))
                     .font(.system(size: 13)).foregroundStyle(PP.muted)
                 if let m = state.message {
                     Text(m).font(.system(size: 13, weight: .semibold)).foregroundStyle(PP.accent)
@@ -311,7 +311,7 @@ struct SetupView: View {
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 190, maxHeight: .infinity, alignment: .topLeading)
         .background(PP.surface, in: RoundedRectangle(cornerRadius: 14))
-        .padItem(item.step.item, hint: item.action == nil ? "" : "Do this step", cornerRadius: 14) { run(item) }
+        .padItem(item.step.item, hint: item.action == nil ? "" : PlayportText.choose("Do this step", zhHans: "执行此步骤"), cornerRadius: 14) { run(item) }
     }
 
     private func run(_ item: SetupItem) {
@@ -340,10 +340,10 @@ struct SetupView: View {
         case .steam:
             // Which store: Steam's own sign-in screen, or GOG's or Epic's page in a sheet.
             PadModal.shared.picker(
-                title: "Sign in", context: "Accounts", note: "One is enough, and you can add the others later in Settings › Accounts.",
-                options: [PadOption(id: "steam", label: "Steam", detail: SteamAccountModel.current?.state.account == nil ? nil : "Signed in"),
-                          PadOption(id: "gog", label: "GOG", detail: GOGAccount.shared.state == .signedIn ? "Signed in" : nil),
-                          PadOption(id: "epic", label: "Epic Games", detail: EpicAccount.shared.state == .signedIn ? "Signed in" : nil)],
+                title: PlayportText.choose("Sign in", zhHans: "登录"), context: PlayportText.choose("Accounts", zhHans: "账号"), note: PlayportText.choose("One is enough, and you can add the others later in Settings › Accounts.", zhHans: "只需关联一个账号，其他账号可稍后在“设置 › 账号”添加。"),
+                options: [PadOption(id: "steam", label: "Steam", detail: SteamAccountModel.current?.state.account == nil ? nil : PlayportText.choose("Signed in", zhHans: "已登录")),
+                          PadOption(id: "gog", label: "GOG", detail: GOGAccount.shared.state == .signedIn ? PlayportText.choose("Signed in", zhHans: "已登录") : nil),
+                          PadOption(id: "epic", label: "Epic Games", detail: EpicAccount.shared.state == .signedIn ? PlayportText.choose("Signed in", zhHans: "已登录") : nil)],
                 selected: "steam") { picked in
                 switch picked {
                 case "gog": GOGAccount.shared.signingIn = true
@@ -360,18 +360,18 @@ struct SetupView: View {
         var h: [PadHint] = []
         let focus = PadFocus.shared
         if let a = focus.hint, !a.isEmpty { h.append(PadHint(button: .a, label: a) { focus.activate() }) }
-        h.append(PadHint(button: .rb, label: "Next") { _ = SetupRing.press(.rb) })
-        if !SetupState.shared.shown.pairsOnPhone { h.append(PadHint(button: .y, label: "How to make the file") { SetupRing.howTo() }) }
+        h.append(PadHint(button: .rb, label: PlayportText.choose("Next", zhHans: "下一步")) { _ = SetupRing.press(.rb) })
+        if !SetupState.shared.shown.pairsOnPhone { h.append(PadHint(button: .y, label: PlayportText.choose("How to make the file", zhHans: "如何制作配对文件")) { SetupRing.howTo() }) }
         let state = SetupState.shared
         // X on the first step: JIT from StikDebug or another app (LiveContainer) instead.
         if focus.focused == SetupStep.pairing.item, state.preview == nil {
-            h.append(PadHint(button: .x, label: "JIT method") { JitMethodPicker.show() })
+            h.append(PadHint(button: .x, label: PlayportText.choose("JIT method", zhHans: "JIT 方式")) { JitMethodPicker.show() })
         }
         if let step = SetupRing.ringed, SetupChecklist.offersNotNow(step, state.shown, firstRun: state.inFirstRun) {
-            h.append(PadHint(button: .x, label: "Not now") { state.skip(step) })
+            h.append(PadHint(button: .x, label: PlayportText.choose("Not now", zhHans: "暂不")) { state.skip(step) })
         }
         if state.canLeave {
-            h.append(PadHint(button: .b, label: SetupChecklist.complete(state.shown) ? "Done" : "Back") {
+            h.append(PadHint(button: .b, label: SetupChecklist.complete(state.shown) ? PlayportText.choose("Done", zhHans: "完成") : PlayportText.choose("Back", zhHans: "返回")) {
                 _ = AppNavigation.shared.back()
             })
         }
@@ -380,8 +380,8 @@ struct SetupView: View {
 
     /// The footer's grey note at the left.
     static var footerNote: String {
-        if SetupState.shared.preview != nil { return "Preview: A completes a step; nothing changes on the phone" }
-        return SetupState.shared.shown.pairsOnPhone ? "Pairing asks for your approval in iOS Settings" : "Choosing a file uses touch"
+        if SetupState.shared.preview != nil { return PlayportText.choose("Preview: A completes a step; nothing changes on the phone", zhHans: "预览：按 A 完成步骤，不会修改设备") }
+        return SetupState.shared.shown.pairsOnPhone ? PlayportText.choose("Pairing asks for your approval in iOS Settings", zhHans: "请在系统设置中批准配对") : PlayportText.choose("Choosing a file uses touch", zhHans: "请触屏选择文件")
     }
 }
 
@@ -418,23 +418,23 @@ enum SetupRing {
     /// Y: how a pairing file is made, for a phone that cannot pair with itself.
     static func howTo() {
         PadModal.shared.picker(
-            title: "Making a pairing file",
-            note: "A pairing file comes from a computer the iPhone trusts: connect it by cable, "
-                + "tap Trust on the iPhone, and make an RP pairing file with a pairing tool there. "
-                + "Send the file to the iPhone (AirDrop or Files), then choose it here. "
-                + "Keep it private: it lets that computer debug this iPhone.",
-            options: [PadOption(id: "ok", label: "OK")], selected: "ok") { _ in }
+            title: PlayportText.choose("Making a pairing file", zhHans: "制作配对文件"),
+            note: PlayportText.choose("A pairing file comes from a computer the iPhone trusts: connect it by cable, ", zhHans: "配对文件来自受信任的电脑。用数据线连接电脑，")
+                + PlayportText.choose("tap Trust on the iPhone, and make an RP pairing file with a pairing tool there. ", zhHans: "在设备上点“信任”，再用电脑上的配对工具生成 RP 配对文件。")
+                + PlayportText.choose("Send the file to the iPhone (AirDrop or Files), then choose it here. ", zhHans: "通过隔空投送或“文件”将文件发送到本机，然后在此选取。")
+                + PlayportText.choose("Keep it private: it lets that computer debug this iPhone.", zhHans: "请妥善保管，持有该文件的电脑能调试此设备。"),
+            options: [PadOption(id: "ok", label: PlayportText.choose("OK", zhHans: "确定"))], selected: "ok") { _ in }
     }
 
     /// A on Memory: how to get a copy signed with Increased Memory Limit
     /// (README "Install", docs/DISTRIBUTION.md section 6).
     static func memoryHowTo() {
         PadModal.shared.picker(
-            title: "Increased Memory Limit",
-            note: "Your sideloader decides it: the capability must be turned on for Playport's App ID. "
-                + "AltStore Classic 2.2 or later, Impactor and Xcode keep it. SideStore does not turn it on for a free "
-                + "Apple ID: run GetMoreRam once with the same Apple ID, turn Increased Memory Limit on for "
-                + "Playport's App ID, then reinstall Playport from SideStore. Then this step shows a tick.",
-            options: [PadOption(id: "ok", label: "OK")], selected: "ok") { _ in }
+            title: PlayportText.choose("Increased Memory Limit", zhHans: "提高内存上限"),
+            note: PlayportText.choose("Your sideloader decides it: the capability must be turned on for Playport's App ID. ", zhHans: "取决于签名工具，须为 Playport 的应用标识符开启此权限。")
+                + PlayportText.choose("AltStore Classic 2.2 or later, Impactor and Xcode keep it. SideStore does not turn it on for a free ", zhHans: "AltStore Classic 2.2 及以上版本、Impactor 和 Xcode 会保留此权限。SideStore 默认不会为免费")
+                + PlayportText.choose("Apple ID: run GetMoreRam once with the same Apple ID, turn Increased Memory Limit on for ", zhHans: "Apple ID 启用。请使用同一 Apple ID 运行一次 GetMoreRam，为")
+                + PlayportText.choose("Playport's App ID, then reinstall Playport from SideStore. Then this step shows a tick.", zhHans: "Playport 的 App ID 启用提高内存上限权限，再从 SideStore 重新安装 Playport，此步骤即可通过。"),
+            options: [PadOption(id: "ok", label: PlayportText.choose("OK", zhHans: "确定"))], selected: "ok") { _ in }
     }
 }

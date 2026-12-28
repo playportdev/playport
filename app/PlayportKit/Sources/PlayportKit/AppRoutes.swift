@@ -25,9 +25,9 @@ public struct AppRoutes {
 
         public var title: String {
             switch self {
-            case .home: "Home"
-            case .library: "Library"
-            case .downloads: "Downloads"
+            case .home: PlayportText.choose("Home", zhHans: "首页")
+            case .library: PlayportText.choose("Library", zhHans: "游戏库")
+            case .downloads: PlayportText.choose("Downloads", zhHans: "下载")
             }
         }
     }
@@ -83,11 +83,11 @@ public struct AppRoutes {
     }
     public var canGoBack: Bool { onGamePage || settings || setup || signIn }
     public var gameBackLabel: String {
-        guard let origin = history.last else { return "Library" }
-        if origin.signIn { return "Sign in" }
-        if origin.settings { return "Settings" }
-        if origin.setup { return "Setup" }
-        if !origin.gamePath.isEmpty { return "Back" }
+        guard let origin = history.last else { return PlayportText.choose("Library", zhHans: "游戏库") }
+        if origin.signIn { return PlayportText.choose("Sign in", zhHans: "登录") }
+        if origin.settings { return PlayportText.choose("Settings", zhHans: "设置") }
+        if origin.setup { return PlayportText.choose("Setup", zhHans: "初始设置") }
+        if !origin.gamePath.isEmpty { return PlayportText.choose("Back", zhHans: "返回") }
         return origin.page.title
     }
 

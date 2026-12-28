@@ -18,14 +18,14 @@ public enum QuickMenuItem: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .resume: "Resume"
-        case .controls: "Controls"
-        case .keyboard: "Touch keyboard"
-        case .text: "Type text"
-        case .screenshot: "Screenshot"
-        case .overlay: "Performance overlay"
-        case .controller: "Controller"
-        case .quit: "Quit game"
+        case .resume: PlayportText.choose("Resume", zhHans: "继续")
+        case .controls: PlayportText.choose("Controls", zhHans: "操控")
+        case .keyboard: PlayportText.choose("Touch keyboard", zhHans: "触屏键盘")
+        case .text: PlayportText.choose("Type text", zhHans: "输入文字")
+        case .screenshot: PlayportText.choose("Screenshot", zhHans: "截图")
+        case .overlay: PlayportText.choose("Performance overlay", zhHans: "性能监视")
+        case .controller: PlayportText.choose("Controller", zhHans: "手柄")
+        case .quit: PlayportText.choose("Quit game", zhHans: "退出游戏")
         }
     }
 }
@@ -52,13 +52,13 @@ public enum QuickMenuControlsRow: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .layout: "On-screen controls"
-        case .dpad: "D-pad"
-        case .rightStick: "Right stick"
-        case .opacity: "Opacity"
-        case .gyro: "Gyro aim"
-        case .gyroSensitivity: "Sensitivity"
-        case .controllerMap: "Controller"
+        case .layout: PlayportText.choose("On-screen controls", zhHans: "屏幕按键")
+        case .dpad: PlayportText.choose("D-pad", zhHans: "方向键")
+        case .rightStick: PlayportText.choose("Right stick", zhHans: "右摇杆")
+        case .opacity: PlayportText.choose("Opacity", zhHans: "不透明度")
+        case .gyro: PlayportText.choose("Gyro aim", zhHans: "陀螺仪瞄准")
+        case .gyroSensitivity: PlayportText.choose("Sensitivity", zhHans: "灵敏度")
+        case .controllerMap: PlayportText.choose("Controller", zhHans: "手柄")
         }
     }
 }
@@ -108,14 +108,14 @@ public struct QuickMenu: Equatable, Sendable {
 
     /// The heading above the rows: `Playing · 42 min`.
     public static func playing(seconds: TimeInterval) -> String {
-        "Playing · " + (seconds < 60 ? "just started" : PlayTime.format(seconds))
+        PlayportText.choose("Playing · ", zhHans: "正在游玩 · ") + (seconds < 60 ? PlayportText.choose("just started", zhHans: "刚刚开始") : PlayTime.format(seconds))
     }
 
     /// The controller row's value: `Xbox · 80%`, the name alone without a battery, `None`.
     /// `scriptedPad`: the dev build's scripted pad is connected; it is no GameController pad,
     /// so it has no name of its own and is `Scripted pad` when no real one is named.
     public static func controller(name: String?, battery: Int?, scriptedPad: Bool = false) -> String {
-        guard let name else { return scriptedPad ? "Scripted pad" : "None" }
+        guard let name else { return scriptedPad ? PlayportText.choose("Scripted pad", zhHans: "脚本手柄") : PlayportText.choose("None", zhHans: "无") }
         return battery.map { "\(name) · \($0)%" } ?? name
     }
 }

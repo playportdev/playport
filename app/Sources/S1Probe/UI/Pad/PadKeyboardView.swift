@@ -97,7 +97,7 @@ final class PadKeyboardSession: ObservableObject {
         case .symbols: "?123"
         case .backspace: "⌫"
         case .space: "space"
-        case .done: "Done"
+        case .done: PlayportText.choose("Done", zhHans: "完成")
         }
     }
 }
@@ -212,11 +212,11 @@ struct PadKeyboardView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Spacer(minLength: 0)
-            PadModalHint(button: .a, label: "Type") { session.press(.a) }
-            PadModalHint(button: .b, label: session.state.text.isEmpty ? "Close" : "Delete") { session.press(.b) }
-            PadModalHint(button: .x, label: "Space") { session.press(.x) }
-            PadModalHint(button: .y, label: "Shift") { session.press(.y) }
-            PadModalHint(button: .menu, label: "Done") { session.press(.menu) }
+            PadModalHint(button: .a, label: PlayportText.choose("Type", zhHans: "类型")) { session.press(.a) }
+            PadModalHint(button: .b, label: session.state.text.isEmpty ? PlayportText.choose("Close", zhHans: "关闭") : PlayportText.choose("Delete", zhHans: "删除")) { session.press(.b) }
+            PadModalHint(button: .x, label: PlayportText.choose("Space", zhHans: "空格")) { session.press(.x) }
+            PadModalHint(button: .y, label: PlayportText.choose("Shift", zhHans: "切换大小写")) { session.press(.y) }
+            PadModalHint(button: .menu, label: PlayportText.choose("Done", zhHans: "完成")) { session.press(.menu) }
         }
         .padding(.horizontal, 20)
         .frame(height: 36)

@@ -57,14 +57,14 @@ public enum JitFailureReason: Equatable, Sendable {
     public var message: String {
         switch self {
         case .helperMissing: Self.helperMissingMessage
-        case .pairingRejected: "This pairing file is not accepted: make a new one."
-        case .downloadFailed: "Could not download the disk image: check the connection."
-        case .developerMode: "Turn on Developer Mode."
-        case .mountFailed: "The disk image did not mount: turn on Developer Mode, or download the disk image again."
+        case .pairingRejected: PlayportText.choose("This pairing file is not accepted: make a new one.", zhHans: "配对文件无效，请重新生成。")
+        case .downloadFailed: PlayportText.choose("Could not download the disk image: check the connection.", zhHans: "无法下载磁盘映像，请检查网络连接。")
+        case .developerMode: PlayportText.choose("Turn on Developer Mode.", zhHans: "请开启开发者模式。")
+        case .mountFailed: PlayportText.choose("The disk image did not mount: turn on Developer Mode, or download the disk image again.", zhHans: "无法挂载磁盘映像，请启用开发者模式或重新下载映像。")
         case .other(let short):
-            short.isEmpty ? "Game debugging could not be prepared." : "Game debugging could not be prepared (\(short))."
+            short.isEmpty ? PlayportText.choose("Game debugging could not be prepared.", zhHans: "游戏调试准备失败。") : PlayportText.choose("Game debugging could not be prepared (\(short)).", zhHans: "游戏调试准备失败（\(short)）。")
         }
     }
 
-    public static let helperMissingMessage = "The JIT helper is missing: reinstall Playport and keep its app extensions."
+    public static let helperMissingMessage = PlayportText.choose("The JIT helper is missing: reinstall Playport and keep its app extensions.", zhHans: "缺少 JIT 辅助组件。请重新安装 Playport 并保留应用扩展。")
 }

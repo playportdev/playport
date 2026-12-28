@@ -15,7 +15,7 @@ final class JitSetup: ObservableObject {
     enum Phase { case preparing, pairing, vpn, connectingVPN, checking, failed, ready, cancelled }
     @Published private(set) var presented = false
     @Published private(set) var phase = Phase.preparing
-    @Published private(set) var message = "Preparing game debugging…"
+    @Published private(set) var message = PlayportText.choose("Preparing game debugging…", zhHans: "正在准备游戏调试…")
     private var visible = false
     private var generation = 0
     private var repair = false
@@ -64,7 +64,7 @@ final class JitSetup: ObservableObject {
         candidate = nil
         visible = false
         phase = .preparing
-        message = "Preparing game debugging…"
+        message = PlayportText.choose("Preparing game debugging…", zhHans: "正在准备游戏调试…")
         presented = true
     }
 
@@ -88,18 +88,18 @@ final class JitSetup: ObservableObject {
                 }
                 guard id == generation, presented, UIApplication.shared.applicationState == .active else { return }
                 guard BuiltInJit.hasGetTaskAllow else {
-                    fail("This install cannot enable game debugging. Re-sign Playport with a development signature."); return
+                    fail(PlayportText.choose("This install cannot enable game debugging. Re-sign Playport with a development signature.", zhHans: "当前安装无法启用游戏调试。请使用开发签名重新签署 Playport。")); return
                 }
                 if candidate == nil {
                     do { original = try BuiltInJit.storedPairingData() }
-                    catch { fail("The Keychain could not be read. Unlock this iPhone and try again. Your pairing was not replaced."); return }
+                    catch { fail(PlayportText.choose("The Keychain could not be read. Unlock this iPhone and try again. Your pairing was not replaced.", zhHans: "无法读取钥匙串，请解锁设备后重试。原有配对记录未被替换。")); return }
                 }
                 if candidate == nil && (original == nil || repair) {
                     phase = .pairing
-                    message = "Pair this iPhone"
+                    message = PlayportText.choose("Pair this iPhone", zhHans: "配对此设备")
                     OnDevicePairing.shared.start { data, failure in
                         guard id == self.generation, self.presented else { return }
-                        guard let data else { self.fail(failure ?? "Pairing did not complete."); return }
+                        guard let data else { self.fail(failure ?? PlayportText.choose("Pairing did not complete.", zhHans: "配对未完成。")); return }
                         self.candidate = data
                         self.phase = .vpn
                         self.advance()
@@ -112,7 +112,7 @@ final class JitSetup: ObservableObject {
         case .vpn:
             if LocalDevVPN.tunnelUp { checkReadiness(); return }
             phase = .connectingVPN
-            message = "Connecting LocalDevVPN… Allow its VPN configuration if iOS asks."
+            message = PlayportText.choose("Connecting LocalDevVPN… Allow its VPN configuration if iOS asks.", zhHans: "正在连接 LocalDevVPN…如系统请求添加 VPN 配置，请点允许。")
             let id = generation
             LocalDevVPN.connect { outcome in
                 guard id == self.generation, self.presented else { return }
@@ -121,11 +121,11 @@ final class JitSetup: ObservableObject {
                     self.phase = .vpn
                     self.advance()
                 case .notInstalled:
-                    self.fail("Install LocalDevVPN from the App Store page, open it once to allow its VPN, then return and tap Continue.")
+                    self.fail(PlayportText.choose("Install LocalDevVPN from the App Store page, open it once to allow its VPN, then return and tap Continue.", zhHans: "从 App Store 安装 LocalDevVPN，打开并允许添加 VPN 配置，然后回来点“继续”。"))
                 case .notConnected:
-                    self.fail("LocalDevVPN is not connected. Open it and allow its VPN configuration, then tap Continue.")
+                    self.fail(PlayportText.choose("LocalDevVPN is not connected. Open it and allow its VPN configuration, then tap Continue.", zhHans: "LocalDevVPN 未连接。请打开它并允许添加 VPN 配置，再点“继续”。"))
                 case .late:
-                    self.fail("Welcome back. Tap Continue to finish setting up game debugging.")
+                    self.fail(PlayportText.choose("Welcome back. Tap Continue to finish setting up game debugging.", zhHans: "欢迎回来。点“继续”完成游戏调试设置。"))
                 }
             }
         case .ready: finishPresentation()
@@ -145,15 +145,15 @@ final class JitSetup: ObservableObject {
             return
         }
         phase = .checking
-        message = "Preparing game debugging… The disk image downloads and mounts automatically."
+        message = PlayportText.choose("Preparing game debugging… The disk image downloads and mounts automatically.", zhHans: "正在准备游戏调试…将自动下载并挂载磁盘映像。")
         let id = generation
         BuiltInJitStatus.shared.check(pairingFile: candidate, cancelled: cancellation) { status in
             guard id == self.generation, self.presented else { return }
             guard status == "ready" else {
                 self.fail(status == "unreachable"
-                    ? "LocalDevVPN could not be reached. Connect it, then tap Continue."
-                    : (BuiltInJitStatus.shared.failureReason?.message ?? "Game debugging could not be prepared.")
-                        + " Tap Continue to try again.")
+                    ? PlayportText.choose("LocalDevVPN could not be reached. Connect it, then tap Continue.", zhHans: "无法访问 LocalDevVPN。请先连接，再点“继续”。")
+                    : (BuiltInJitStatus.shared.failureReason?.message ?? PlayportText.choose("Game debugging could not be prepared.", zhHans: "游戏调试准备失败。"))
+                        + PlayportText.choose(" Tap Continue to try again.", zhHans: "点“继续”重试。"))
                 return
             }
             do {
@@ -170,14 +170,14 @@ final class JitSetup: ObservableObject {
                     self.candidate = nil
                     self.repair = false
                     OnDevicePairing.shared.discardCredentials()
-                    self.fail("Another pairing was saved during setup. Tap Continue to use it; it was not replaced.")
+                    self.fail(PlayportText.choose("Another pairing was saved during setup. Tap Continue to use it; it was not replaced.", zhHans: "设置期间已保存另一份配对记录。点“继续”即可使用，原记录未被覆盖。"))
                 } else {
-                    self.fail("The pairing could not be saved. Your existing pairing was not replaced.")
+                    self.fail(PlayportText.choose("The pairing could not be saved. Your existing pairing was not replaced.", zhHans: "配对保存失败。已有配对记录未被替换。"))
                 }
                 return
             }
             self.phase = .ready
-            self.message = "Ready"
+            self.message = PlayportText.choose("Ready", zhHans: "就绪")
             // Never launch/dismiss over system Settings or another app.
             if UIApplication.shared.applicationState == .active { self.finishPresentation() }
         }
@@ -242,42 +242,42 @@ struct JitSetupSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("Set up game debugging").font(.title2.bold())
+                    Text(PlayportText.choose("Set up game debugging", zhHans: "设置游戏调试")).font(.title2.bold())
                     if setup.phase == .pairing {
                         if let code = pairing.code {
                             // Plain text first: the picture-in-picture layer below shows
                             // nothing for someone who has picture in picture turned off.
-                            Text("Pairing code").font(.headline).foregroundStyle(.secondary)
+                            Text(PlayportText.choose("Pairing code", zhHans: "配对码")).font(.headline).foregroundStyle(.secondary)
                             Text(verbatim: String(code.prefix(3)) + " " + String(code.suffix(3)))
                                 .font(.system(size: 56, weight: .semibold, design: .monospaced))
                                 .frame(maxWidth: .infinity)
                                 .accessibilityLabel("Pairing code \(code.map(String.init).joined(separator: " "))")
                             PairingCodeView(window: pairing.codeWindow)
                                 .aspectRatio(720.0 / 270.0, contentMode: .fit)
-                            Text("If the code does not float over Settings (Picture in Picture is off in Settings → General), remember it before you tap Open Settings.")
+                            Text(PlayportText.choose("If the code does not float over Settings (Picture in Picture is off in Settings → General), remember it before you tap Open Settings.", zhHans: "若配对码无法悬浮显示，请先记住配对码，再点“打开设置”。可在“设置 → 通用”中检查画中画。"))
                                 .font(.footnote).foregroundStyle(.secondary)
-                            Button("Open Settings") { pairing.openSettings() }
+                            Button(PlayportText.choose("Open Settings", zhHans: "打开设置")) { pairing.openSettings() }
                                 .buttonStyle(.borderedProminent).controlSize(.large)
                         }
                         Text(pairing.status)
-                        Text("Playport finishes setup by itself when you come back.")
+                        Text(PlayportText.choose("Playport finishes setup by itself when you come back.", zhHans: "返回后，Playport 会自动完成设置。"))
                             .font(.footnote).foregroundStyle(.secondary)
                     } else {
                         if setup.phase != .failed { ProgressView() }
                         Text(setup.message)
                     }
                     if setup.phase == .failed {
-                        Button("Continue") { setup.retry() }.buttonStyle(.borderedProminent)
-                        Button("Playport permissions in iOS Settings") {
+                        Button(PlayportText.choose("Continue", zhHans: "继续")) { setup.retry() }.buttonStyle(.borderedProminent)
+                        Button(PlayportText.choose("Playport permissions in iOS Settings", zhHans: "在系统设置中查看 Playport 权限")) {
                             UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
                         }
                     }
-                    Text("Developer Mode and system permissions need your approval. No computer or pairing file is needed on iOS 27.")
+                    Text(PlayportText.choose("Developer Mode and system permissions need your approval. No computer or pairing file is needed on iOS 27.", zhHans: "请手动确认开发者模式及系统权限。iOS 27 无需电脑或配对文件。"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(24)
             }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { setup.cancel() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(PlayportText.choose("Cancel", zhHans: "取消")) { setup.cancel() } } }
         }
         .interactiveDismissDisabled()
         .onAppear { setup.appeared() }

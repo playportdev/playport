@@ -94,7 +94,7 @@ final class EpicAccount: ObservableObject, DownloadDriver {
             await loadGames()
         } catch {
             log.warn("epic", "sign-in failed: \(error)")
-            self.error = InstallCopy.detailed("Epic did not accept the sign-in. Try again.", error)
+            self.error = InstallCopy.detailed(PlayportText.choose("Epic did not accept the sign-in. Try again.", zhHans: "Epic 登录失败，请重试。"), error)
         }
     }
 
@@ -106,7 +106,7 @@ final class EpicAccount: ObservableObject, DownloadDriver {
         games = []
         gamesFetchedAt = nil
         try? FileManager.default.removeItem(at: Self.cache)
-        downloads?.holdAll(of: .epic, .stopped("Paused: signed out of Epic Games."))
+        downloads?.holdAll(of: .epic, .stopped(PlayportText.choose("Paused: signed out of Epic Games.", zhHans: "已暂停：已退出 Epic Games。")))
         log.info("epic", "signed out")
     }
 
@@ -125,7 +125,7 @@ final class EpicAccount: ObservableObject, DownloadDriver {
             state = .signedOut
         } catch {
             log.warn("epic", "library failed: \(error)")
-            self.error = InstallCopy.detailed("Epic Games can't be reached.", error)
+            self.error = InstallCopy.detailed(PlayportText.choose("Epic Games can't be reached.", zhHans: "无法连接 Epic Games。"), error)
         }
     }
 
@@ -186,17 +186,17 @@ final class EpicAccount: ObservableObject, DownloadDriver {
     }
 
     var blocker: String? {
-        if state != .signedIn { return "Waiting for Epic Games" }
+        if state != .signedIn { return PlayportText.choose("Waiting for Epic Games", zhHans: "正在等待 Epic Games") }
         let net = NetworkPath.shared
-        if !net.connected { return "Waiting for a connection" }
-        if !net.mayDownload { return "Waiting for Wi-Fi" }
+        if !net.connected { return PlayportText.choose("Waiting for a connection", zhHans: "正在等待连接") }
+        if !net.mayDownload { return PlayportText.choose("Waiting for Wi-Fi", zhHans: "等待无线局域网连接") }
         return nil
     }
 
     func run(_ job: DownloadJob, progress: @escaping @Sendable (InstallEngine.Progress) -> Void) async throws -> UInt64? {
         let app = job.key.id, installer = self.installer
         if games.isEmpty { await loadGames() }
-        guard let g = game(app) else { throw ClientError.notFound("Epic does not list \(app) in this account's library") }
+        guard let g = game(app) else { throw ClientError.notFound(PlayportText.choose("Epic does not list \(app) in this account's library", zhHans: "此 Epic 账号的游戏库中没有 \(app)")) }
         var options = InstallEngine.Options()
         options.progressInterval = 0.5
         switch job.kind {
@@ -326,21 +326,21 @@ struct EpicSignInSheet: View {
                         Task { await account.signIn(code: code) }
                     case let .correctiveAction(what):
                         notice = what == "PRIVACY_POLICY_ACCEPTANCE"
-                            ? "Epic asks you to accept its updated privacy policy first. Accept it on the page below, then tap Try again."
-                            : "Epic asks for something on its site first (\(what)). Do it on the page below, then tap Try again."
+                            ? PlayportText.choose("Epic asks you to accept its updated privacy policy first. Accept it on the page below, then tap Try again.", zhHans: "请先在下方网页接受 Epic 更新的隐私政策，然后点“重试”。")
+                            : PlayportText.choose("Epic asks for something on its site first (\(what)). Do it on the page below, then tap Try again.", zhHans: "请先在下方网页完成 Epic 要求的操作（\(what)），然后点“重试”。")
                     case .none:
                         break
                     }
                 }
             }
-            .navigationTitle("Sign in to Epic Games")
+            .navigationTitle(PlayportText.choose("Sign in to Epic Games", zhHans: "登录 Epic Games"))
             .onAppear { AppDelegate.allowsPortrait = true }
             .onDisappear { AppDelegate.allowsPortrait = false }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { account.signingIn = false } }
+                ToolbarItem(placement: .cancellationAction) { Button(PlayportText.choose("Cancel", zhHans: "取消")) { account.signingIn = false } }
                 if notice != nil {
-                    ToolbarItem(placement: .primaryAction) { Button("Try again") { notice = nil; reload += 1 } }
+                    ToolbarItem(placement: .primaryAction) { Button(PlayportText.choose("Try again", zhHans: "重试")) { notice = nil; reload += 1 } }
                 }
             }
         }
@@ -418,24 +418,24 @@ struct EpicAccountSettings: View {
         PadSectionHeader(text: "Epic Games")
         switch account.state {
         case .unknown:
-            SettingsInfoRow(id: "epic:status", title: "Checking…", subtitle: nil)
+            SettingsInfoRow(id: "epic:status", title: PlayportText.choose("Checking…", zhHans: "检查中…"), subtitle: nil)
         case .signedOut:
-            SettingsInfoRow(id: "epic:status", title: "Not signed in", subtitle: account.error ?? "Your Epic games, installed from Epic's servers.")
-            PadRow(id: "set:epic:signin", title: "Sign in to Epic Games", subtitle: "On Epic's own sign-in page", accessory: .chevron,
-                   hint: "Sign in") { account.signingIn = true }
+            SettingsInfoRow(id: "epic:status", title: PlayportText.choose("Not signed in", zhHans: "未登录"), subtitle: account.error ?? PlayportText.choose("Your Epic games, installed from Epic's servers.", zhHans: "从 Epic 服务器安装的游戏。"))
+            PadRow(id: "set:epic:signin", title: PlayportText.choose("Sign in to Epic Games", zhHans: "登录 Epic Games"), subtitle: PlayportText.choose("On Epic's own sign-in page", zhHans: "通过 Epic 官方页面登录"), accessory: .chevron,
+                   hint: PlayportText.choose("Sign in", zhHans: "登录")) { account.signingIn = true }
         case .signedIn:
-            SettingsInfoRow(id: "epic:status", title: "Signed in", subtitle: "\(account.games.count) Windows games")
-            PadRow(id: "set:epic:refresh", title: "Refresh library",
-                   subtitle: account.error ?? account.gamesFetchedAt.map { "Fetched " + $0.formatted(.relative(presentation: .named)) },
-                   value: account.loading ? "Asking Epic…" : nil, hint: "Refresh") {
+            SettingsInfoRow(id: "epic:status", title: PlayportText.choose("Signed in", zhHans: "已登录"), subtitle: PlayportText.choose("\(account.games.count) Windows games", zhHans: "\(account.games.count) 款 Windows 游戏"))
+            PadRow(id: "set:epic:refresh", title: PlayportText.choose("Refresh library", zhHans: "刷新游戏库"),
+                   subtitle: account.error ?? account.gamesFetchedAt.map { PlayportText.choose("Fetched ", zhHans: "更新于") + $0.formatted(.relative(presentation: .named)) },
+                   value: account.loading ? PlayportText.choose("Asking Epic…", zhHans: "正在查询 Epic…") : nil, hint: PlayportText.choose("Refresh", zhHans: "刷新")) {
                 Task { await account.loadGames() }
             }
-            PadRow(id: "set:epic:signout", title: "Sign out", subtitle: "Installed games stay. Playport ends the session at Epic.",
-                   destructive: true, hint: "Sign out") {
+            PadRow(id: "set:epic:signout", title: PlayportText.choose("Sign out", zhHans: "退出登录"), subtitle: PlayportText.choose("Installed games stay. Playport ends the session at Epic.", zhHans: "已安装的游戏会保留。Playport 将结束 Epic 登录会话。"),
+                   destructive: true, hint: PlayportText.choose("Sign out", zhHans: "退出登录")) {
                 PadModal.shared.picker(
-                    title: "Sign out of Epic Games?", context: "Settings · Accounts",
-                    note: "Installed Epic games stay and still play. Downloads from Epic pause.",
-                    options: [PadOption(id: "keep", label: "Stay signed in"), PadOption(id: "out", label: "Sign out")],
+                    title: PlayportText.choose("Sign out of Epic Games?", zhHans: "退出 Epic Games 账号？"), context: PlayportText.choose("Settings · Accounts", zhHans: "设置 · 账号"),
+                    note: PlayportText.choose("Installed Epic games stay and still play. Downloads from Epic pause.", zhHans: "已安装的 Epic 游戏仍可游玩，Epic 下载将暂停。"),
+                    options: [PadOption(id: "keep", label: PlayportText.choose("Stay signed in", zhHans: "保持登录")), PadOption(id: "out", label: PlayportText.choose("Sign out", zhHans: "退出登录"))],
                     selected: "keep") { if $0 == "out" { Task { await account.signOut() } } }
             }
         }

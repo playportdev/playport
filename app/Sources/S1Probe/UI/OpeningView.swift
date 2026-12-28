@@ -4,6 +4,7 @@
 // coordinates (the 1024-unit square, the porthole's 704 units across), over the
 // "radial glow": the background with a lighter centre and a warm halo behind the icon.
 
+import PlayportKit
 import SwiftUI
 
 struct OpeningView: View {
@@ -31,7 +32,7 @@ struct OpeningView: View {
         } action: { opening.center = $0 }
         .allowsHitTesting(opening.phase == .intro || opening.phase == .holding)
         .accessibilityElement()
-        .accessibilityLabel("Playport is starting")
+        .accessibilityLabel(PlayportText.choose("Playport is starting", zhHans: "正在启动 Playport"))
     }
 }
 

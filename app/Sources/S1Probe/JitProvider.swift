@@ -64,7 +64,7 @@ enum JitProvider {
 
     private static func debuggerFailure(_ rc: Int32, method: JitMethod) -> Failure {
         if rc == -7 {
-            return .debugger("Playport could not confirm a live debugger. Close Playport and relaunch with JIT; no JIT breakpoint was issued at the failed check.")
+            return .debugger(PlayportText.choose("Playport could not confirm a live debugger. Close Playport and relaunch with JIT; no JIT breakpoint was issued at the failed check.", zhHans: "无法确认调试器在线。请关闭 Playport 并启用 JIT 重新启动。本次检查未触发 JIT 断点。"))
         }
         return .debugger(method.debuggerFailureMessage(detached: rc == -6, inLiveContainer: inLiveContainer))
     }

@@ -40,8 +40,8 @@ final class NetworkPath: ObservableObject {
 
     /// Settings' line under Download over cellular.
     var summary: String {
-        guard connected else { return "Not connected now" }
-        if cellular || expensive { return "On cellular data now" }
-        return "On Wi-Fi now"
+        guard connected else { return PlayportText.choose("Not connected now", zhHans: "当前未连接") }
+        if cellular || expensive { return PlayportText.choose("On cellular data now", zhHans: "当前使用蜂窝数据") }
+        return PlayportText.choose("On Wi-Fi now", zhHans: "当前使用无线局域网")
     }
 }

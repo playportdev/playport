@@ -45,18 +45,18 @@ public enum JitMethod: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .builtIn: "Built-in"
+        case .builtIn: PlayportText.choose("Built-in", zhHans: "内置")
         case .stikDebug: "StikDebug"
-        case .external: "Another app"
+        case .external: PlayportText.choose("Another app", zhHans: "其他应用")
         }
     }
 
     /// The picker's grey text at the row's right.
     public var detail: String {
         switch self {
-        case .builtIn: "Playport's own helper"
-        case .stikDebug: "Play opens StikDebug"
-        case .external: "Play waits for it"
+        case .builtIn: PlayportText.choose("Playport's own helper", zhHans: "Playport 内置助手")
+        case .stikDebug: PlayportText.choose("Play opens StikDebug", zhHans: "启动时打开 StikDebug")
+        case .external: PlayportText.choose("Play waits for it", zhHans: "启动时等待就绪")
         }
     }
 
@@ -73,14 +73,14 @@ public enum JitMethod: String, CaseIterable, Sendable {
     /// CS_DEBUGGED flag. Explain the next UI step, without claiming to know
     /// which script the other app ran.
     public func debuggerFailureMessage(detached: Bool, inLiveContainer: Bool) -> String {
-        let why = detached ? "The debugger is no longer attached." : "No live debugger arrived."
+        let why = detached ? PlayportText.choose("The debugger is no longer attached.", zhHans: "调试器已断开。") : PlayportText.choose("No live debugger arrived.", zhHans: "没有调试器接入。")
         switch self {
         case .builtIn:
-            return why + " Check Built-in JIT in Settings › Setup check, then close Playport and try again."
+            return why + PlayportText.choose(" Check Built-in JIT in Settings › Setup check, then close Playport and try again.", zhHans: "请在“设置 › 设置检查”中检查内置 JIT，关闭 Playport 后重试。")
         case .stikDebug, .external:
             let target = inLiveContainer ? "LiveContainer" : "Playport"
-            let launch = inLiveContainer ? "launch Playport again from LiveContainer with JIT" : "relaunch Playport with JIT"
-            return why + " In StikDebug, assign universal.js to \(target), then \(launch). A plain attach-and-detach does not prepare Playport's JIT pool."
+            let launch = inLiveContainer ? PlayportText.choose("launch Playport again from LiveContainer with JIT", zhHans: "从 LiveContainer 启用 JIT 并重新启动 Playport") : PlayportText.choose("relaunch Playport with JIT", zhHans: "启用 JIT 并重新启动 Playport")
+            return why + PlayportText.choose(" In StikDebug, assign universal.js to \(target), then \(launch). A plain attach-and-detach does not prepare Playport's JIT pool.", zhHans: "请在 StikDebug 中为 \(target) 指定 universal.js，然后\(launch)。仅连接后断开无法为 Playport 准备 JIT 内存池。")
         }
     }
 

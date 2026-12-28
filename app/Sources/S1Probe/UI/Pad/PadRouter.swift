@@ -12,6 +12,7 @@
 // app restarts after a game (decision 0029), so the router takes the pad back
 // only when a launch ended before the runtime was used (`takeBack`).
 
+import PlayportKit
 import Combine
 import GameController
 import HostIOKit
@@ -104,7 +105,7 @@ final class PadRouter: ObservableObject {
 
     private static func describe(_ c: GCController) -> Controller {
         let level = c.battery.map { Int(($0.batteryLevel * 100).rounded()) }
-        return Controller(name: c.productCategory.isEmpty ? c.vendorName ?? "Controller" : c.productCategory,
+        return Controller(name: c.productCategory.isEmpty ? c.vendorName ?? PlayportText.choose("Controller", zhHans: "手柄") : c.productCategory,
                           battery: level.flatMap { (0...100).contains($0) ? $0 : nil },
                           charging: c.battery?.batteryState == .charging,
                           gyro: c.motion?.hasRotationRate ?? false)

@@ -986,7 +986,7 @@ enum LaunchCoordinator {
         /// When a reading first showed the pool, or the arena, run out.
         private(set) var exhaustedAt: Date?
         /// What ran out first, for the log line at the grace's end.
-        private(set) var exhaustedWhat = "JIT memory"
+        private(set) var exhaustedWhat = PlayportText.choose("JIT memory", zhHans: "JIT 内存")
 
         #if !PLAYPORT_RELEASE
         /// A dev build's samples near the limit, from the launch's start to its end (PLA-476).
