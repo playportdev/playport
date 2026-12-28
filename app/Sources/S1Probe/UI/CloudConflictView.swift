@@ -52,7 +52,7 @@ final class CloudConflictSession: ObservableObject {
     func decideLater() {
         guard settling == nil else { return }
         LibraryModel.log("cloud: \(titleID): decide later; \(conflicts.count) conflict(s) stay"
-                         + (thenPlay ? " and the game does not start" : ""))
+                         + (thenPlay ? PlayportText.choose(" and the game does not start", zhHans: "，游戏不会启动") : ""))
         PadModal.shared.close()
     }
 
@@ -67,12 +67,12 @@ final class CloudConflictSession: ObservableObject {
             let left = steam.cloud[appID]?.conflicts ?? conflicts
             if case .signedIn = steam.state {
                 if let e = steam.cloudErrors[appID] {
-                    error = "Steam Cloud could not be reached (\(e)). Try again, or decide later."
+                    error = PlayportText.choose("Steam Cloud could not be reached (\(e)). Try again, or decide later.", zhHans: "无法连接 Steam 云（\(e)）。请重试或稍后决定。")
                 } else if !left.isEmpty {
-                    error = "\(left.count) file(s) are still in conflict. Try again, or decide later."
+                    error = PlayportText.choose("\(left.count) file(s) are still in conflict. Try again, or decide later.", zhHans: "仍有 \(left.count) 个文件存在冲突。请重试或稍后决定。")
                 }
             } else {
-                error = "Playport needs to be signed in to Steam to settle this. Try again once it is, or decide later."
+                error = PlayportText.choose("Playport needs to be signed in to Steam to settle this. Try again once it is, or decide later.", zhHans: "请登录 Steam 再重试，也可稍后决定。")
             }
             guard error == nil else {
                 LibraryModel.log("cloud: \(titleID): not settled: \(error!)")
@@ -100,13 +100,13 @@ struct CloudConflictView: View {
             // The design's own screen, not a scrim: the page and its footer do not show through.
             ZStack { PP.background; Color(hex: 0x1E2A3F).opacity(0.35) }.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 14) {
-                Text("Which \(session.name) save do you want?").font(PP.display(24)).lineLimit(2)
-                Text("This phone and Steam Cloud both changed since the last sync. The one you don't pick is kept as a backup for 30 days.")
+                Text(PlayportText.choose("Which \(session.name) save do you want?", zhHans: "选择要使用的《\(session.name)》存档")).font(PP.display(24)).lineLimit(2)
+                Text(PlayportText.choose("This phone and Steam Cloud both changed since the last sync. The one you don't pick is kept as a backup for 30 days.", zhHans: "自上次同步后，本机与 Steam 云存档均有更改。未选中的存档将备份 30 天。"))
                     .font(.system(size: 13)).foregroundStyle(PP.muted).lineSpacing(2).padding(.top, -6)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 14) {
-                    card(.phone, heading: "This phone", time: session.sides.phone.newest, line: phoneLine, button: .a)
-                    card(.steam, heading: "Steam Cloud", time: session.sides.steam.newest, line: steamLine, button: .x)
+                    card(.phone, heading: PlayportText.choose("This phone", zhHans: "本机"), time: session.sides.phone.newest, line: phoneLine, button: .a)
+                    card(.steam, heading: PlayportText.choose("Steam Cloud", zhHans: "Steam 云"), time: session.sides.steam.newest, line: steamLine, button: .x)
                 }
                 if let e = session.error {
                     Text(e).font(.system(size: 12)).foregroundStyle(Color(hex: 0xFF9A6B))
@@ -121,7 +121,7 @@ struct CloudConflictView: View {
                 Spacer()
                 HStack {
                     Spacer()
-                    PadModalHint(button: .b, label: session.thenPlay ? "Decide later (game won't start)" : "Decide later") {
+                    PadModalHint(button: .b, label: session.thenPlay ? PlayportText.choose("Decide later (game won't start)", zhHans: "稍后决定（暂不启动游戏）") : PlayportText.choose("Decide later", zhHans: "稍后决定")) {
                         session.press(.b)
                     }
                 }
@@ -135,13 +135,13 @@ struct CloudConflictView: View {
 
     private var phoneLine: String {
         let s = session.sides.phone
-        if s.files == 0 { return "No save on this phone" }
-        return session.playSeconds.map { "Played \(PlayTime.format($0)) here" } ?? files(s)
+        if s.files == 0 { return PlayportText.choose("No save on this phone", zhHans: "本机没有存档") }
+        return session.playSeconds.map { PlayportText.choose("Played \(PlayTime.format($0)) here", zhHans: "在本机已游玩 \(PlayTime.format($0))") } ?? files(s)
     }
 
     private var steamLine: String {
         let s = session.sides.steam
-        return s.files == 0 ? "Nothing on Steam yet" : files(s)
+        return s.files == 0 ? PlayportText.choose("Nothing on Steam yet", zhHans: "Steam 上暂无内容") : files(s)
     }
 
     private func files(_ s: CloudSides.Side) -> String {
@@ -152,8 +152,8 @@ struct CloudConflictView: View {
         guard let d else { return "—" }
         let time = d.formatted(date: .omitted, time: .shortened)
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "Today, \(time)" }
-        if cal.isDateInYesterday(d) { return "Yesterday, \(time)" }
+        if cal.isDateInToday(d) { return PlayportText.choose("Today, \(time)", zhHans: "今天 \(time)") }
+        if cal.isDateInYesterday(d) { return PlayportText.choose("Yesterday, \(time)", zhHans: "昨天 \(time)") }
         return d.formatted(.dateTime.day().month(.abbreviated)) + ", \(time)"
     }
 
@@ -167,7 +167,7 @@ struct CloudConflictView: View {
                 Text(line).font(.system(size: 13)).foregroundStyle(PP.soft)
                 HStack(spacing: 6) {
                     PadGlyph(button: button)
-                    Text(busy ? "Settling with Steam…" : "Keep this one").font(.system(size: 13))
+                    Text(busy ? PlayportText.choose("Settling with Steam…", zhHans: "正在与 Steam 协调…") : PlayportText.choose("Keep this one", zhHans: "保留此项")).font(.system(size: 13))
                     if busy { ProgressView().scaleEffect(0.6).tint(PP.text) }
                 }
                 .padding(.top, 6)

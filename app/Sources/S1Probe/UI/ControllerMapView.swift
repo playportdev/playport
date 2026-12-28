@@ -96,7 +96,7 @@ enum ControllerMapAccess {
         guard case .game(let id) = t, ControllerMapConfirm.neededForDefault(own: ControlsStore.shared.game(id).controllerMap)
         else { return reset() }
         let c = ControllerMapConfirm.useDefault
-        PadModal.shared.picker(title: c.title, context: (context ?? "Settings") + " · Controller", note: c.note,
+        PadModal.shared.picker(title: c.title, context: (context ?? PlayportText.choose("Settings", zhHans: "设置")) + PlayportText.choose(" · Controller", zhHans: " · 手柄"), note: c.note,
                                options: c.options.map { PadOption(id: $0.id, label: $0.label) },
                                selected: c.defaultChoice) { choice in
             if c.outcome(choice, for: map(t)) == .useDefault { reset() }
@@ -185,16 +185,16 @@ struct ControllerMapView: View {
     private func header(_ map: ControllerMap) -> some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(((context.map { $0 + " · " } ?? "Settings · ") + "Controls").uppercased())
+                Text(((context.map { $0 + " · " } ?? PlayportText.choose("Settings · ", zhHans: "设置 · ")) + PlayportText.choose("Controls", zhHans: "操控")).uppercased())
                     .font(.system(size: 11, weight: .semibold)).tracking(1.1).foregroundStyle(PP.muted).lineLimit(1)
-                Text("Controller").font(PP.display(24)).foregroundStyle(PP.text)
+                Text(PlayportText.choose("Controller", zhHans: "手柄")).font(PP.display(24)).foregroundStyle(PP.text)
             }
             Spacer(minLength: 8)
             switch map.mode {
             case .keyboardMouse:
-                smallButton(Self.copyID, "Edit a copy", enabled: true) { editCopy() }
+                smallButton(Self.copyID, PlayportText.choose("Edit a copy", zhHans: "编辑副本"), enabled: true) { editCopy() }
             case .custom:
-                smallButton(Self.resetAllID, "Reset all", enabled: map.custom != ControllerMap.keyboardMouse) { resetAll() }
+                smallButton(Self.resetAllID, PlayportText.choose("Reset all", zhHans: "全部重置"), enabled: map.custom != ControllerMap.keyboardMouse) { resetAll() }
             case .controller:
                 EmptyView()
             }
@@ -226,7 +226,7 @@ struct ControllerMapView: View {
             .background(PP.surface, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(selected ? PP.accent : PP.line, lineWidth: selected ? 2 : 1))
         }
-        .padItem(Self.modeID, hint: "Change", cornerRadius: 10,
+        .padItem(Self.modeID, hint: PlayportText.choose("Change", zhHans: "更改"), cornerRadius: 10,
                  reset: own ? {
                      ControllerMapAccess.resetToDefault(target, context: context) { ControllerMapAccess.save(nil, target) }
                  } : nil, ring: false) {
@@ -240,7 +240,7 @@ struct ControllerMapView: View {
             .foregroundStyle(selected ? PP.background : enabled ? PP.soft : PP.muted.opacity(0.6))
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(selected ? PP.text : PP.surface, in: RoundedRectangle(cornerRadius: 10))
-            .padItem(id, hint: enabled ? "Choose" : "", cornerRadius: 10, ring: false) { if enabled { action() } }
+            .padItem(id, hint: enabled ? PlayportText.choose("Choose", zhHans: "选择") : "", cornerRadius: 10, ring: false) { if enabled { action() } }
     }
 
     // MARK: the rows
@@ -249,7 +249,7 @@ struct ControllerMapView: View {
         VStack(spacing: 4) {
             ForEach(rows, id: \.self) { row in inputRow(row, map, table) }
             if rows.first?.isLeft == false {
-                Text("HOME · PLAYPORT MENU").font(.system(size: 9.5, weight: .semibold)).tracking(0.8)
+                Text(PlayportText.choose("HOME · PLAYPORT MENU", zhHans: "主屏幕键 · Playport 菜单")).font(.system(size: 9.5, weight: .semibold)).tracking(0.8)
                     .foregroundStyle(PP.accent).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 10).padding(.top, 2)
             }
         }
@@ -266,7 +266,7 @@ struct ControllerMapView: View {
                 .frame(width: 44, alignment: .leading).lineLimit(1)
             if map.mode == .controller {
                 // The game sees the pad as it is.
-                Text("As the controller").font(.system(size: 11.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(PlayportText.choose("As the controller", zhHans: "模拟手柄")).font(.system(size: 11.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                     .foregroundStyle(selected ? PP.background : PP.muted)
             } else {
                 ForEach(Array(row.caps(in: table).enumerated()), id: \.offset) { _, cap in
@@ -284,7 +284,7 @@ struct ControllerMapView: View {
         .frame(height: 26)
         .background(selected ? PP.text : PP.surface, in: RoundedRectangle(cornerRadius: 9))
         .opacity(map.mode == .controller && !selected ? 0.6 : 1)
-        content.padItem(row.itemID, hint: "Edit", cornerRadius: 9,
+        content.padItem(row.itemID, hint: PlayportText.choose("Edit", zhHans: "编辑"), cornerRadius: 9,
                         reset: changed ? { saveTable(ControllerMapEdit.reset(row, in: table)) } : nil, ring: false) {
             edit(row)
         }
@@ -299,8 +299,8 @@ struct ControllerMapView: View {
         // "Default…" on a phone: touch controls 3c): "Default" goes under the title.
         return HStack(spacing: 6) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Look speed").font(.system(size: 13, weight: .medium)).lineLimit(1)
-                Text("Mouse look" + (own || target == .defaults ? "" : " · Default")).font(.system(size: 10))
+                Text(PlayportText.choose("Look speed", zhHans: "视角速度")).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                Text(PlayportText.choose("Mouse look", zhHans: "鼠标视角") + (own || target == .defaults ? "" : PlayportText.choose(" · Default", zhHans: " · 默认"))).font(.system(size: 10))
                     .foregroundStyle(selected ? Color(hex: 0x3A4452) : PP.muted).lineLimit(1)
             }
             .fixedSize()
@@ -317,15 +317,15 @@ struct ControllerMapView: View {
         .padding(.horizontal, 12).frame(height: 34)
         .background(selected ? PP.text : PP.surface, in: RoundedRectangle(cornerRadius: 9))
         .frame(maxWidth: 300)
-        .padItem(Self.lookSpeedID, hint: "Change", cornerRadius: 9, adjust: stepLookSpeed,
+        .padItem(Self.lookSpeedID, hint: PlayportText.choose("Change", zhHans: "更改"), cornerRadius: 9, adjust: stepLookSpeed,
                  reset: own ? { ControllerMapAccess.saveLookSpeed(nil, target) } : nil, ring: false) { pickLookSpeed() }
     }
 
     static func hint(_ mode: ControllerMap.Mode) -> String {
         switch mode {
-        case .controller: "The game sees an Xbox controller. LB and RB change the mode; A on an input changes it in Custom."
-        case .keyboardMouse: "Read only. A on an input edits it in a copy (Custom). LB and RB change the mode."
-        case .custom: "A changes the ringed input, Y puts it back. LB and RB change the mode."
+        case .controller: PlayportText.choose("The game sees an Xbox controller. LB and RB change the mode; A on an input changes it in Custom.", zhHans: "游戏识别为 Xbox 手柄。按 LB 或 RB 切换模式，选中按键后按 A 自定义。")
+        case .keyboardMouse: PlayportText.choose("Read only. A on an input edits it in a copy (Custom). LB and RB change the mode.", zhHans: "只读。按 A 在自定义副本中编辑。按 LB 或 RB 切换模式。")
+        case .custom: PlayportText.choose("A changes the ringed input, Y puts it back. LB and RB change the mode.", zhHans: "按 A 修改圈选的按键，按 Y 还原。按 LB 或 RB 切换模式。")
         }
     }
 
@@ -355,10 +355,10 @@ struct ControllerMapView: View {
         let own = ControllerMapAccess.isOwnLookSpeed(target)
         let v = ControllerMapAccess.lookSpeed(target)
         let base: [PadOption] = target == .defaults ? []
-            : [PadOption(id: "", label: "Default", detail: LookSpeed.label(store.defaults.lookSpeed) + ", from Settings")]
+            : [PadOption(id: "", label: PlayportText.choose("Default", zhHans: "默认"), detail: LookSpeed.label(store.defaults.lookSpeed) + PlayportText.choose(", from Settings", zhHans: "，来自设置"))]
         PadModal.shared.picker(
-            title: "Look speed", context: (context ?? "Settings") + " · Controller",
-            note: "How fast a stick bound to mouse look turns the view. 1.0× is 2000 mouse counts a second.",
+            title: PlayportText.choose("Look speed", zhHans: "视角速度"), context: (context ?? PlayportText.choose("Settings", zhHans: "设置")) + PlayportText.choose(" · Controller", zhHans: " · 手柄"),
+            note: PlayportText.choose("How fast a stick bound to mouse look turns the view. 1.0× is 2000 mouse counts a second.", zhHans: "控制摇杆模拟鼠标时的视角转速。1.0× 对应每秒 2000 个鼠标计数。"),
             options: base + LookSpeed.steps.map { PadOption(id: String($0), label: LookSpeed.label($0)) },
             selected: own || target == .defaults ? String(LookSpeed.steps[GyroSteps.nearest(v, in: LookSpeed.steps)]) : "") { id in
             ControllerMapAccess.saveLookSpeed(id.isEmpty ? nil : Double(id), target)
@@ -381,7 +381,7 @@ struct ControllerMapView: View {
     }
 
     private func confirm(_ c: ControllerMapConfirm, _ map: ControllerMap) {
-        PadModal.shared.picker(title: c.title, context: (context ?? "Settings") + " · Controller", note: c.note,
+        PadModal.shared.picker(title: c.title, context: (context ?? PlayportText.choose("Settings", zhHans: "设置")) + PlayportText.choose(" · Controller", zhHans: " · 手柄"), note: c.note,
                                options: c.options.map { PadOption(id: $0.id, label: $0.label) },
                                selected: c.defaultChoice) { choice in
             switch c.outcome(choice, for: ControllerMapAccess.map(target)) {
@@ -396,7 +396,7 @@ struct ControllerMapView: View {
     /// Custom?), then its editor in Custom.
     private func edit(_ row: ControllerMapRow) {
         guard let c = ControllerMapConfirm.forEditing(ControllerMapAccess.map(target)) else { return change(row) }
-        PadModal.shared.picker(title: c.title, context: (context ?? "Settings") + " · Controller · " + row.title, note: c.note,
+        PadModal.shared.picker(title: c.title, context: (context ?? PlayportText.choose("Settings", zhHans: "设置")) + PlayportText.choose(" · Controller · ", zhHans: " · 手柄 · ") + row.title, note: c.note,
                                options: c.options.map { PadOption(id: $0.id, label: $0.label) },
                                selected: c.defaultChoice) { choice in
             guard case .save(let m) = c.outcome(choice, for: ControllerMapAccess.map(target)) else { return }
@@ -411,9 +411,9 @@ struct ControllerMapView: View {
         let table = ControllerMapAccess.map(target).custom
         guard let parts = ControllerMapEdit.parts(row, in: table) else { return pick(.control(row.pad!)) }
         PadModal.shared.picker(
-            title: row.title, context: (context ?? "Settings") + " · Controller",
-            note: row.stick == nil ? "Each direction does its own." : "Whole: the stick moves the mouse or a pad's stick. "
-                + "Four directions: each presses a key or a button, past half way.",
+            title: row.title, context: (context ?? PlayportText.choose("Settings", zhHans: "设置")) + PlayportText.choose(" · Controller", zhHans: " · 手柄"),
+            note: row.stick == nil ? PlayportText.choose("Each direction does its own.", zhHans: "每个方向可独立设置。") : PlayportText.choose("Whole: the stick moves the mouse or a pad's stick. ", zhHans: "整体模式：摇杆控制鼠标或手柄摇杆。")
+                + PlayportText.choose("Four directions: each presses a key or a button, past half way.", zhHans: "四向模式：摇杆推过一半时触发对应方向的按键或按钮。"),
             options: parts.map { PadOption(id: $0.id, label: $0.label, detail: $0.detail) },
             selected: Set(parts.filter(\.on).map(\.id))) { id in
             guard let part = parts.first(where: { $0.id == id }) else { return }
@@ -486,12 +486,12 @@ enum ControllerMapRing {
         let focus = PadFocus.shared
         var h: [PadHint] = []
         if let a = focus.hint, !a.isEmpty { h.append(PadHint(button: .a, label: a) { focus.activate() }) }
-        h.append(PadHint(button: .lb, label: "Mode", action: { modeSteps.send(1) }, also: .rb))
+        h.append(PadHint(button: .lb, label: PlayportText.choose("Mode", zhHans: "模式"), action: { modeSteps.send(1) }, also: .rb))
         if focus.canReset {
             let row = focus.focused.flatMap(ControllerMapRow.init(itemID:)) != nil
-            h.append(PadHint(button: .y, label: row ? "Reset row" : "Back to default") { focus.resetFocused() })
+            h.append(PadHint(button: .y, label: row ? PlayportText.choose("Reset row", zhHans: "重置此行") : PlayportText.choose("Back to default", zhHans: "恢复默认")) { focus.resetFocused() })
         }
-        h.append(PadHint(button: .b, label: "Back", action: back))
+        h.append(PadHint(button: .b, label: PlayportText.choose("Back", zhHans: "返回"), action: back))
         return h
     }
 }

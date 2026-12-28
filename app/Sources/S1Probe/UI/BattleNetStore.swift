@@ -122,7 +122,7 @@ final class BattleNetStore: ObservableObject, DownloadDriver {
             }
         }
         if let failure {
-            error = BattleNet.reason(failure).map { InstallCopy.detailed($0, failure) } ?? InstallCopy.detailed("The Battle.net store could not be read.", failure)
+            error = BattleNet.reason(failure).map { InstallCopy.detailed($0, failure) } ?? InstallCopy.detailed(PlayportText.choose("The Battle.net store could not be read.", zhHans: "无法读取战网商店。"), failure)
         } else {
             error = nil
         }
@@ -171,7 +171,7 @@ final class BattleNetStore: ObservableObject, DownloadDriver {
             }
             log.warn("battlenet", "\(p.code) \(r.rawValue): sizes failed: \(error)")
             guard region(p) == r else { return }
-            sizeErrors[p] = BattleNet.reason(error).map { InstallCopy.detailed($0, error) } ?? InstallCopy.detailed("The size could not be read.", error)
+            sizeErrors[p] = BattleNet.reason(error).map { InstallCopy.detailed($0, error) } ?? InstallCopy.detailed(PlayportText.choose("The size could not be read.", zhHans: "无法读取大小。"), error)
         }
     }
 
@@ -186,8 +186,8 @@ final class BattleNetStore: ObservableObject, DownloadDriver {
 
     /// The region picker (PadModal), as the page's Region button opens it.
     func pickRegion(_ p: BattleNetProduct) {
-        PadModal.shared.picker(title: "Store region", context: p.name,
-                               note: "Your Battle.net account's region. The game signs in to it.",
+        PadModal.shared.picker(title: PlayportText.choose("Store region", zhHans: "商店地区"), context: p.name,
+                               note: PlayportText.choose("Your Battle.net account's region. The game signs in to it.", zhHans: "战网账号所在地区。游戏将登录该地区。"),
                                options: StoreRegion.allCases.map { PadOption(id: $0.rawValue, label: Self.label($0)) },
                                selected: region(p).rawValue) { [weak self] id in
             if let r = StoreRegion(rawValue: id) { self?.pick(p, region: r) }
@@ -196,10 +196,10 @@ final class BattleNetStore: ObservableObject, DownloadDriver {
 
     static func label(_ r: StoreRegion) -> String {
         switch r {
-        case .us: "Americas (us)"
-        case .eu: "Europe (eu)"
-        case .kr: "Korea (kr)"
-        case .tw: "Taiwan (tw)"
+        case .us: PlayportText.choose("Americas (us)", zhHans: "美洲（美服）")
+        case .eu: PlayportText.choose("Europe (eu)", zhHans: "欧洲（欧服）")
+        case .kr: PlayportText.choose("Korea (kr)", zhHans: "韩国（kr）")
+        case .tw: PlayportText.choose("Taiwan (tw)", zhHans: "台湾（tw）")
         }
     }
 
@@ -251,8 +251,8 @@ final class BattleNetStore: ObservableObject, DownloadDriver {
 
     var blocker: String? {
         let net = NetworkPath.shared
-        if !net.connected { return "Waiting for a connection" }
-        if !net.mayDownload { return "Waiting for Wi-Fi" }
+        if !net.connected { return PlayportText.choose("Waiting for a connection", zhHans: "正在等待连接") }
+        if !net.mayDownload { return PlayportText.choose("Waiting for Wi-Fi", zhHans: "等待无线局域网连接") }
         return nil
     }
 
@@ -268,7 +268,7 @@ final class BattleNetStore: ObservableObject, DownloadDriver {
                 throw error
             }
         }
-        guard job.kind == .install else { throw ClientError.unsupported("Battle.net \(job.kind.rawValue) is not available yet") }
+        guard job.kind == .install else { throw ClientError.unsupported(PlayportText.choose("Battle.net \(job.kind.rawValue) is not available yet", zhHans: "战网暂不支持此操作（\(job.kind.rawValue)）")) }
         let choice = BattleNet.jobChoice(job.branch) ?? (region(p), locale(p))
         let layout = LibraryModel.paths.layout
         let work = BattleNet.workArea(p, layout: layout)

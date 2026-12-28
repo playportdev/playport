@@ -311,26 +311,26 @@ final class InGameMenu: ObservableObject {
     private func screenshot() {
         guard shot != "Saving…" else { return }
         guard let texture = PacedMetalLayer.lastPresented, let image = Self.image(of: texture) else {
-            shot = "No frame to save"
+            shot = PlayportText.choose("No frame to save", zhHans: "没有可保存的画面")
             Self.log(PacedMetalLayer.lastPresented.map { "screenshot: frame \($0.width)x\($0.height) not read" }
                      ?? "screenshot: no frame")
             return
         }
-        shot = "Saving…"
+        shot = PlayportText.choose("Saving…", zhHans: "正在保存…")
         Self.log("screenshot: \(Int(image.size.width))x\(Int(image.size.height))")
         #if !PLAYPORT_RELEASE
         Self.keepInDocuments(image)
         #endif
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
-                Task { @MainActor in InGameMenu.shared.saved("Photos access is off", "not allowed (\(status.rawValue))") }
+                Task { @MainActor in InGameMenu.shared.saved(PlayportText.choose("Photos access is off", zhHans: "照片访问权限已关闭"), "not allowed (\(status.rawValue))") }
                 return
             }
             PHPhotoLibrary.shared().performChanges({
                 PHAssetChangeRequest.creationRequestForAsset(from: image)
             }) { ok, error in
                 let why = error.map { "\($0.localizedDescription)" } ?? "failed"
-                Task { @MainActor in InGameMenu.shared.saved(ok ? "Saved to Photos" : "Not saved", ok ? "saved to Photos" : why) }
+                Task { @MainActor in InGameMenu.shared.saved(ok ? PlayportText.choose("Saved to Photos", zhHans: "已存入照片") : PlayportText.choose("Not saved", zhHans: "未保存"), ok ? "saved to Photos" : why) }
             }
         }
     }
@@ -483,7 +483,7 @@ struct InGameMenuView: View {
             if downloadsWaiting && model.menu.panel == nil {
                 HStack(spacing: 8) {
                     Circle().fill(PP.muted).frame(width: 8, height: 8)
-                    Text("Downloads paused while you play")
+                    Text(PlayportText.choose("Downloads paused while you play", zhHans: "游戏期间已暂停下载"))
                 }
                 .font(.system(size: 13)).foregroundStyle(PP.soft)
                 .padding(.horizontal, 12).padding(.vertical, 6)
@@ -496,12 +496,12 @@ struct InGameMenuView: View {
                 HStack {
                     Spacer()
                     PadFooter(hints: model.menu.panel == nil ? [
-                        PadHint(button: .a, label: "Choose") { model.press(.a) },
-                        PadHint(button: .b, label: "Back to game") { model.resume() },
+                        PadHint(button: .a, label: PlayportText.choose("Choose", zhHans: "选择")) { model.press(.a) },
+                        PadHint(button: .b, label: PlayportText.choose("Back to game", zhHans: "返回游戏")) { model.resume() },
                     ] : [
-                        PadHint(button: .a, label: model.menu.panel == .controllerMap ? "Edit controller…"
-                                : model.menu.panel == .layout ? "Edit layout…" : "Change") { model.press(.a) },
-                        PadHint(button: .b, label: "Back") { model.press(.b) },
+                        PadHint(button: .a, label: model.menu.panel == .controllerMap ? PlayportText.choose("Edit controller…", zhHans: "编辑手柄…")
+                                : model.menu.panel == .layout ? PlayportText.choose("Edit layout…", zhHans: "编辑布局…") : PlayportText.choose("Change", zhHans: "更改")) { model.press(.a) },
+                        PadHint(button: .b, label: PlayportText.choose("Back", zhHans: "返回")) { model.press(.b) },
                     ], leading: true)
                     .fixedSize()
                 }
@@ -549,10 +549,10 @@ struct InGameMenuView: View {
         switch item {
         case .resume: return nil
         case .controls: return controls.state.summary
-        case .keyboard: return controls.keyboard ? "Open" : nil
-        case .text: return textBar.isOpen ? "Open" : nil
-        case .screenshot: return model.shot ?? "Saved to Photos"
-        case .overlay: return model.overlay ? "On" : "Off"
+        case .keyboard: return controls.keyboard ? PlayportText.choose("Open", zhHans: "打开") : nil
+        case .text: return textBar.isOpen ? PlayportText.choose("Open", zhHans: "打开") : nil
+        case .screenshot: return model.shot ?? PlayportText.choose("Saved to Photos", zhHans: "已存入照片")
+        case .overlay: return model.overlay ? PlayportText.choose("On", zhHans: "开") : PlayportText.choose("Off", zhHans: "关")
         case .controller:
             // The dev build's scripted pad is no GameController pad, so the router has no name for it (touch controls 3c).
             #if PLAYPORT_RELEASE
@@ -562,7 +562,7 @@ struct InGameMenuView: View {
             #endif
             return QuickMenu.controller(name: router.controller?.name, battery: router.controller?.battery,
                                         scriptedPad: scripted)
-        case .quit: return model.quitting ? "Closing…" : "Saves first"
+        case .quit: return model.quitting ? PlayportText.choose("Closing…", zhHans: "正在关闭…") : PlayportText.choose("Saves first", zhHans: "退出前保存")
         }
     }
 
@@ -592,8 +592,8 @@ private struct ControlsPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Controls").font(PP.display(20))
-                Text("For this game · saved as you change them").font(.system(size: 12)).foregroundStyle(PP.muted)
+                Text(PlayportText.choose("Controls", zhHans: "操控")).font(PP.display(20))
+                Text(PlayportText.choose("For this game · saved as you change them", zhHans: "仅此游戏 · 更改自动保存")).font(.system(size: 12)).foregroundStyle(PP.muted)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.bottom, 6)
@@ -619,7 +619,7 @@ private struct ControlsPanel: View {
                 rowView(r).id(r)
             }
             if !state.visible && state.layout != .off {
-                Text("Hidden while a controller is connected.").font(.system(size: 12)).foregroundStyle(PP.muted)
+                Text(PlayportText.choose("Hidden while a controller is connected.", zhHans: "连接手柄后隐藏。")).font(.system(size: 12)).foregroundStyle(PP.muted)
                     .padding(.top, 2)
             }
         }
@@ -630,7 +630,7 @@ private struct ControlsPanel: View {
         switch r {
         case .layout:
             // "Edit layout…" under the title: the layout editor over the paused game (A on the row too).
-            row(.layout, subtitle: "Edit layout…", edit: { model.openLayoutEditor() }) {
+            row(.layout, subtitle: PlayportText.choose("Edit layout…", zhHans: "编辑布局…"), edit: { model.openLayoutEditor() }) {
                 choices(.layout, OnScreenLayout.allCases, state.layout, title: \.shortTitle, compact: true)
             }
         case .dpad: row(.dpad) { choices(.dpad, OnScreenDpad.allCases, state.dpad, title: \.title) }
@@ -640,7 +640,7 @@ private struct ControlsPanel: View {
         case .gyroSensitivity: row(.gyroSensitivity) { stepper(.gyroSensitivity, GyroText.sensitivity(gyro.sensitivity)) }
         case .controllerMap:
             // "Edit controller…" under the title: the full page over the paused game (A on the row too).
-            row(.controllerMap, subtitle: "Edit controller…", edit: { model.openEditor() }) {
+            row(.controllerMap, subtitle: PlayportText.choose("Edit controller…", zhHans: "编辑手柄…"), edit: { model.openEditor() }) {
                 choices(.controllerMap, ControllerMap.Mode.allCases, map.mode, title: \.shortTitle, compact: true)
             }
         }
@@ -649,8 +649,8 @@ private struct ControlsPanel: View {
     /// Under Gyro aim: the gyro it reads (QuickMenuControls.dc.html's "iPhone gyro").
     private var gyroSource: String {
         let use = GyroText.sourceInUse(gyro.source, device: GyroSensors.shared.device(for: gyro))
-        guard gyro.output != .off else { return "Moves the view as you turn" }
-        return use.why ?? "Always on · " + use.value + " gyro"
+        guard gyro.output != .off else { return PlayportText.choose("Moves the view as you turn", zhHans: "转动设备时移动视角") }
+        return use.why ?? PlayportText.choose("Always on · ", zhHans: "始终开启 · ") + use.value + PlayportText.choose(" gyro", zhHans: " 陀螺仪")
     }
 
     /// `edit`: the title and subtitle are a tap target too, the subtitle a link (the Controller row's Edit controller…).
@@ -753,5 +753,5 @@ private struct InGameControllerPage: View {
 
 private extension GyroOutput {
     /// The panel's short word for it: "Stick", so Off, Mouse and Stick fit beside the gyro's source.
-    var gyroTitle: String { self == .rightStick ? "Stick" : GyroText.output(self) }
+    var gyroTitle: String { self == .rightStick ? PlayportText.choose("Stick", zhHans: "摇杆") : GyroText.output(self) }
 }

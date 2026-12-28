@@ -76,14 +76,14 @@ enum LaunchSettingsText {
     }
 
     /// An aspect ratio as the pickers name it.
-    static func aspect(_ a: ScreenAspect) -> String { a == .phone ? "Phone" : a.rawValue }
+    static func aspect(_ a: ScreenAspect) -> String { a == .phone ? PlayportText.choose("Phone", zhHans: "本机") : a.rawValue }
 
     /// An aspect ratio's line in a picker.
     static func aspectDetail(_ a: ScreenAspect) -> String {
         switch a {
-        case .phone: "The whole screen"
-        case .wide16x9: "Side bars; for a game that shows black on a wide screen"
-        case .wide16x10, .standard4x3: "Side bars"
+        case .phone: PlayportText.choose("The whole screen", zhHans: "整个屏幕")
+        case .wide16x9: PlayportText.choose("Side bars; for a game that shows black on a wide screen", zhHans: "两侧留黑，适用于宽屏时黑屏的游戏")
+        case .wide16x10, .standard4x3: PlayportText.choose("Side bars", zhHans: "两侧留黑")
         }
     }
 
@@ -91,28 +91,28 @@ enum LaunchSettingsText {
 
     /// `pixels` adds the size the guest gets on this phone.
     static func screen(_ spec: String?, pixels: Bool = true, aspect: ScreenAspect = .phone) -> String {
-        guard let spec else { return "Native" }
+        guard let spec else { return PlayportText.choose("Native", zhHans: "原生") }
         let px = pixels ? size(spec, aspect).map { " (\($0.0)×\($0.1))" } ?? "" : ""
         switch spec.lowercased() {
-        case "native": return "Native" + px
+        case "native": return PlayportText.choose("Native", zhHans: "原生") + px
         case let s where Int(s) != nil: return "\(s)p" + px
         default: return spec + px
         }
     }
 
-    static func frameLimit(_ fps: Int) -> String { fps > 0 ? "\(fps) fps" : "Off" }
+    static func frameLimit(_ fps: Int) -> String { fps > 0 ? "\(fps) fps" : PlayportText.choose("Off", zhHans: "关") }
 
     /// The size the guest gets on this phone for a screen spec (`1600×900`).
     static func pixels(_ spec: String, _ aspect: ScreenAspect = .phone) -> String? { size(spec, aspect).map { "\($0.0)×\($0.1)" } }
 
     /// A picker's note: when a change applies.
-    static let nextStart = "Takes effect the next time the game starts."
+    static let nextStart = PlayportText.choose("Takes effect the next time the game starts.", zhHans: "下次启动游戏时生效。")
 
     /// A backend's line in a picker.
     static func graphicsDetail(_ g: GraphicsBackend) -> String {
         switch g {
-        case .dxmt: "Direct3D 10 and 11 on Metal"
-        case .vulkan: "Direct3D 8 to 12"
+        case .dxmt: PlayportText.choose("Direct3D 10 and 11 on Metal", zhHans: "通过 Metal 运行 Direct3D 10 和 11")
+        case .vulkan: PlayportText.choose("Direct3D 8 to 12", zhHans: "Direct3D 8 至 12")
         }
     }
 
@@ -129,46 +129,46 @@ enum LaunchSettingsText {
         if Manifest.has(g) {
             Text(graphics(g))
         } else {
-            Text(graphics(g) + " (not in this build)").foregroundStyle(.secondary)
+            Text(graphics(g) + PlayportText.choose(" (not in this build)", zhHans: "（当前版本未包含）")).foregroundStyle(.secondary)
         }
     }
 
     static func graphicsDetection(_ title: InstalledTitle) -> String {
-        if title.isI386 { return "A 32-bit game: DXMT cannot run it, so the default is Vulkan." }
+        if title.isI386 { return PlayportText.choose("A 32-bit game: DXMT cannot run it, so the default is Vulkan.", zhHans: "DXMT 不支持此 32 位游戏，默认使用 Vulkan。") }
         guard let detection = title.direct3D, !detection.apis.isEmpty else {
-            return "The game's Direct3D version could not be detected."
+            return PlayportText.choose("The game's Direct3D version could not be detected.", zhHans: "无法检测游戏的 Direct3D 版本。")
         }
-        return "Found references to \(detection.summary). This does not identify a dual-renderer game's active API."
+        return PlayportText.choose("Found references to \(detection.summary). This does not identify a dual-renderer game's active API.", zhHans: "检测到对 \(detection.summary) 的引用。若游戏支持两种渲染器，无法据此判断实际使用的接口。")
     }
 
-    static let graphicsFooter = "The default is Vulkan: Direct3D 8 to 11 through DXVK and Direct3D 12 through vkd3d-proton, "
-        + "on Mesa's KosmicKrisp driver. DXMT runs Direct3D 10 and 11 straight on Metal."
+    static let graphicsFooter = PlayportText.choose("The default is Vulkan: Direct3D 8 to 11 through DXVK and Direct3D 12 through vkd3d-proton, ", zhHans: "默认使用 Vulkan。Direct3D 8 至 11 通过 DXVK 运行，Direct3D 12 通过 vkd3d-proton 运行，")
+        + PlayportText.choose("on Mesa's KosmicKrisp driver. DXMT runs Direct3D 10 and 11 straight on Metal.", zhHans: "均使用 Mesa 的 KosmicKrisp 驱动。DXMT 可直接在 Metal 上运行 Direct3D 10 和 11。")
 
     static func ordering(_ s: MemoryOrdering.Setting) -> String {
         switch s {
-        case .tso: "Loads and stores"
-        case .halfBarrier: "Unaligned atomics"
-        case .vector: "Vector loads and stores"
-        case .memcpySet: "Block copies and fills"
+        case .tso: PlayportText.choose("Loads and stores", zhHans: "读取和写入")
+        case .halfBarrier: PlayportText.choose("Unaligned atomics", zhHans: "未对齐的原子操作")
+        case .vector: PlayportText.choose("Vector loads and stores", zhHans: "向量读取和写入")
+        case .memcpySet: PlayportText.choose("Block copies and fills", zhHans: "块复制与填充")
         }
     }
 
-    static let orderingFooter = "How closely the x86 emulator keeps the order in which x86 cores make memory "
-        + "writes visible to other threads. Default is the game's profile, from Proton's settings for it. Ordering more "
-        + "costs frame time; ordering less can make a multithreaded game compute wrong results or hang. Vector covers "
-        + "SSE and AVX, block copies and fills cover rep movs and rep stos, and unaligned atomics are kept atomic "
-        + "with half barriers. Block size is the most x86 instructions the emulator translates at once: smaller "
-        + "blocks compile in shorter bursts, larger ones run with fewer jumps between blocks. Changes apply from "
-        + "the game's next launch."
+    static let orderingFooter = PlayportText.choose("How closely the x86 emulator keeps the order in which x86 cores make memory ", zhHans: "控制 x86 模拟器在多大程度上保留各核心的内存写入")
+        + PlayportText.choose("writes visible to other threads. Default is the game's profile, from Proton's settings for it. Ordering more ", zhHans: "对其他线程可见的顺序。默认采用源自 Proton 的游戏配置。顺序越严格，")
+        + PlayportText.choose("costs frame time; ordering less can make a multithreaded game compute wrong results or hang. Vector covers ", zhHans: "每帧耗时越长。放宽顺序可能让多线程游戏计算错误或卡死。向量包括")
+        + PlayportText.choose("SSE and AVX, block copies and fills cover rep movs and rep stos, and unaligned atomics are kept atomic ", zhHans: " SSE 和 AVX，块复制与填充包括 rep movs 和 rep stos。非对齐原子操作")
+        + PlayportText.choose("with half barriers. Block size is the most x86 instructions the emulator translates at once: smaller ", zhHans: "通过半屏障保持原子性。块大小指一次翻译的 x86 指令数上限。")
+        + PlayportText.choose("blocks compile in shorter bursts, larger ones run with fewer jumps between blocks. Changes apply from ", zhHans: "小块的单次编译耗时较短，大块运行时的块间跳转较少。更改将在")
+        + PlayportText.choose("the game's next launch.", zhHans: "下次启动游戏时生效。")
 
-    static let diskCacheFooter = "Whether the x86 emulator keeps the code it translates on the phone, in the "
-        + "prefix's AppData\\Local\\fex-emu, so a later start of the game reuses it instead of translating it again. "
-        + "Changes apply from the game's next launch."
+    static let diskCacheFooter = PlayportText.choose("Whether the x86 emulator keeps the code it translates on the phone, in the ", zhHans: "是否将 x86 模拟器翻译后的代码保存在本机 Windows 环境的")
+        + PlayportText.choose("prefix's AppData\\Local\\fex-emu, so a later start of the game reuses it instead of translating it again. ", zhHans: " AppData\\Local\\fex-emu 中，以便下次启动时复用。")
+        + PlayportText.choose("Changes apply from the game's next launch.", zhHans: "更改将在下次启动游戏时生效。")
 
-    static let x87Footer = "The precision at which the x86 emulator runs a game's x87 floating point. 80-bit is "
-        + "exact but done in software, many instructions for each one; 64-bit uses the CPU's own and is far cheaper, "
-        + "and can differ from Windows where a game relies on the extra digits. Default is the game's profile. "
-        + "Changes apply from the game's next launch."
+    static let x87Footer = PlayportText.choose("The precision at which the x86 emulator runs a game's x87 floating point. 80-bit is ", zhHans: "控制 x86 模拟器的 x87 浮点精度。80 位精度准确，")
+        + PlayportText.choose("exact but done in software, many instructions for each one; 64-bit uses the CPU's own and is far cheaper, ", zhHans: "但软件模拟需要执行更多指令。64 位使用 CPU 原生计算，开销低得多，")
+        + PlayportText.choose("and can differ from Windows where a game relies on the extra digits. Default is the game's profile. ", zhHans: "但依赖高精度的游戏可能与 Windows 下表现不同。默认采用游戏配置。")
+        + PlayportText.choose("Changes apply from the game's next launch.", zhHans: "更改将在下次启动游戏时生效。")
 
     private static func size(_ spec: String, _ aspect: ScreenAspect = .phone) -> (Int, Int)? {
         let px = UIScreen.main.nativeBounds.size

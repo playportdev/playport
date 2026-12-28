@@ -34,8 +34,8 @@ enum MemoryNote {
         + "iOS closes a game that goes past it; the game's page then says so, with the most it used. It rises once "
         + "Game Mode turns on. The Increased Memory Limit entitlement raises it; a copy signed without it gets far less."
 
-    static let notEntitled = "This copy of Playport was signed without the Increased Memory Limit entitlement. "
-        + "Install one signed with a tool that keeps it: the Setup checklist's Memory step says how."
+    static let notEntitled = PlayportText.choose("This copy of Playport was signed without the Increased Memory Limit entitlement. ", zhHans: "此版本的 Playport 签名未包含提高内存上限的权限。")
+        + PlayportText.choose("Install one signed with a tool that keeps it: the Setup checklist's Memory step says how.", zhHans: "请用能保留该权限的工具签名安装，详见设置清单中的“内存”。")
 
     /// The game page's warning under Play; nil when the limit is not low or not reported.
     static func lowLimit(_ limitMB: Int?) -> String? {
@@ -55,8 +55,8 @@ enum MemoryNote {
     private static var advice: String {
         switch MemoryLimit.entitled {
         case false?: notEntitled
-        case true?: "This phone cannot give Playport more."
-        case nil: "A copy of Playport signed with the Increased Memory Limit entitlement gets more."
+        case true?: PlayportText.choose("This phone cannot give Playport more.", zhHans: "设备无法为 Playport 提供更多内存。")
+        case nil: PlayportText.choose("A copy of Playport signed with the Increased Memory Limit entitlement gets more.", zhHans: "签名时为 Playport 启用提高内存上限权限可获得更多内存。")
         }
     }
 }

@@ -177,7 +177,7 @@ final class LayoutEditorSession: ObservableObject {
     func reset() { editor.reset() }
 
     func add() {
-        PadModal.shared.picker(title: "Add", context: opened?.title, note: "Placed in the middle; drag it where it goes.",
+        PadModal.shared.picker(title: PlayportText.choose("Add", zhHans: "添加"), context: opened?.title, note: PlayportText.choose("Placed in the middle; drag it where it goes.", zhHans: "已放到中央，请拖到所需位置。"),
                                options: editor.addable.map { PadOption(id: $0.rawValue, label: $0.title) },
                                selected: nil) { id in
             guard let n = NewControl(rawValue: id) else { return }
@@ -188,10 +188,10 @@ final class LayoutEditorSession: ObservableObject {
     /// The preset to start from: the game's own copy of it when it has one.
     func choosePreset() {
         let copies = opened.map { ControlsStore.shared.game($0.titleID).layouts } ?? [:]
-        PadModal.shared.picker(title: "Start from", context: opened?.title,
-                               note: "Your changes to this one stay until Done; undo brings them back.",
+        PadModal.shared.picker(title: PlayportText.choose("Start from", zhHans: "启动目录"), context: opened?.title,
+                               note: PlayportText.choose("Your changes to this one stay until Done; undo brings them back.", zhHans: "更改将保留至点“完成”，撤销可恢复。"),
                                options: OnScreenLayout.allCases.filter { $0 != .off }.map {
-                                   PadOption(id: $0.rawValue, label: $0.title, detail: copies[$0] == nil ? nil : "This game's own")
+                                   PadOption(id: $0.rawValue, label: $0.title, detail: copies[$0] == nil ? nil : PlayportText.choose("This game's own", zhHans: "此游戏专用"))
                                },
                                selected: editor.preset.rawValue) { id in
             guard let p = OnScreenLayout(rawValue: id) else { return }
@@ -217,7 +217,7 @@ final class LayoutEditorSession: ObservableObject {
 
     func editLabel() {
         guard let id = editor.selection, let d = editor.details(id) else { return }
-        PadModal.shared.keyboard(title: "Label", text: d.label, maxLength: 16) { text in
+        PadModal.shared.keyboard(title: PlayportText.choose("Label", zhHans: "标签"), text: d.label, maxLength: 16) { text in
             LayoutEditorSession.shared.editor.setLabel(id, text)
         }
     }
@@ -271,7 +271,7 @@ final class LayoutEditorSession: ObservableObject {
         let selected = editor.selection.map { id in
             id + (editor.frame(of: id).map { " at \(Int($0.x)),\(Int($0.y)) \(Int($0.width))x\(Int($0.height))" } ?? "")
         } ?? "none"
-        return "layout editor (\(o.host.rawValue)) for \(o.titleID): \(editor.preset.rawValue)" + (editor.isEdited ? " edited" : "")
+        return "layout editor (\(o.host.rawValue)) for \(o.titleID): \(editor.preset.rawValue)" + (editor.isEdited ? PlayportText.choose(" edited", zhHans: " 已编辑") : "")
             + ", \(editor.layout.controls.count) controls, selection \(selected), "
             + (pad.focus == .panel ? "panel ring \(PadFocus.shared.focused ?? "none")" : "canvas")
             + ", undo=\(editor.canUndo) redo=\(editor.canRedo), opacity \(ControlsOpacity.label(opacity))"
@@ -316,7 +316,7 @@ struct LayoutEditorView: View {
             VStack {
                 Spacer()
                 HStack(alignment: .bottom, spacing: 12) {
-                    Text("Drag to move · pinch to resize · snaps to the grid and to other controls")
+                    Text(PlayportText.choose("Drag to move · pinch to resize · snaps to the grid and to other controls", zhHans: "拖动调整位置，双指缩放，自动对齐网格和其他按键"))
                         .font(.system(size: 11.5)).foregroundStyle(PP.soft).lineLimit(1).minimumScaleFactor(0.8)
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .background(PP.surface.opacity(0.86), in: Capsule())
@@ -341,14 +341,14 @@ struct LayoutEditorView: View {
     private var bar: some View {
         let e = session.editor
         return HStack(spacing: 4) {
-            barItem("edit:add", "＋ Add", hint: "Add") { session.add() }
-            barItem("edit:preset", e.preset.title + " ▾", hint: "Start from") { session.choosePreset() }
-            barItem("edit:opacity", "Opacity " + ControlsOpacity.label(session.opacity), hint: "Change",
+            barItem("edit:add", "＋ Add", hint: PlayportText.choose("Add", zhHans: "添加")) { session.add() }
+            barItem("edit:preset", e.preset.title + " ▾", hint: PlayportText.choose("Start from", zhHans: "启动目录")) { session.choosePreset() }
+            barItem("edit:opacity", PlayportText.choose("Opacity ", zhHans: "不透明度 ") + ControlsOpacity.label(session.opacity), hint: PlayportText.choose("Change", zhHans: "更改"),
                     adjust: { session.stepOpacity(by: $0) }) { session.stepOpacity(by: 1, wrapping: true) }
-            barItem("edit:undo", "↶", hint: "Undo", enabled: e.canUndo) { session.undo() }
-            barItem("edit:redo", "↷", hint: "Redo", enabled: e.canRedo) { session.redo() }
-            barItem("edit:reset", "Reset", hint: "Reset", enabled: e.isEdited) { session.reset() }
-            barItem(LayoutEditorSession.doneID, "Done", hint: "Save", accent: true) { session.done() }
+            barItem("edit:undo", "↶", hint: PlayportText.choose("Undo", zhHans: "撤销"), enabled: e.canUndo) { session.undo() }
+            barItem("edit:redo", "↷", hint: PlayportText.choose("Redo", zhHans: "重做"), enabled: e.canRedo) { session.redo() }
+            barItem("edit:reset", PlayportText.choose("Reset", zhHans: "重置"), hint: PlayportText.choose("Reset", zhHans: "重置"), enabled: e.isEdited) { session.reset() }
+            barItem(LayoutEditorSession.doneID, PlayportText.choose("Done", zhHans: "完成"), hint: PlayportText.choose("Save", zhHans: "保存"), accent: true) { session.done() }
         }
         .padding(4)
         .background(PP.surface.opacity(0.92), in: Capsule())
@@ -386,18 +386,18 @@ struct LayoutEditorView: View {
                 }
             }
             ForEach(d.slots.indices, id: \.self) { i in
-                row("edit:slot-\(i)", d.slots[i], value: d.actions[i] + " ›", hint: "Change") { session.pick(slot: i) }
+                row("edit:slot-\(i)", d.slots[i], value: d.actions[i] + " ›", hint: PlayportText.choose("Change", zhHans: "更改")) { session.pick(slot: i) }
             }
-            row("edit:label", "Label", value: d.label, hint: "Edit") { session.editLabel() }
+            row("edit:label", PlayportText.choose("Label", zhHans: "标签"), value: d.label, hint: PlayportText.choose("Edit", zhHans: "编辑")) { session.editLabel() }
             if d.movable {
-                row("edit:size", "Size", value: "‹ " + d.size + " ›", hint: "Bigger", adjust: { session.resize(by: $0) }) {
+                row("edit:size", PlayportText.choose("Size", zhHans: "大小"), value: "‹ " + d.size + " ›", hint: PlayportText.choose("Bigger", zhHans: "放大"), adjust: { session.resize(by: $0) }) {
                     session.resize(by: 1)
                 }
             }
             if let b = d.behaviour { behaviour(b) }
             HStack(spacing: 6) {
-                if d.duplicable { button("edit:duplicate", "Duplicate") { session.duplicate() } }
-                button("edit:remove", "Remove", colour: Color(hex: 0xFF9A8A)) { session.remove() }
+                if d.duplicable { button("edit:duplicate", PlayportText.choose("Duplicate", zhHans: "复制")) { session.duplicate() } }
+                button("edit:remove", PlayportText.choose("Remove", zhHans: "移除"), colour: Color(hex: 0xFF9A8A)) { session.remove() }
             }
         }
         .padding(14)
@@ -439,7 +439,7 @@ struct LayoutEditorView: View {
         .background(PP.background, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(ringed("edit:behaviour") ? PP.accent : PP.line,
                                                            lineWidth: ringed("edit:behaviour") ? 2 : 1))
-        .padItem("edit:behaviour", hint: "Change", cornerRadius: 12, adjust: { session.stepBehaviour(by: $0) }, ring: false) {
+        .padItem("edit:behaviour", hint: PlayportText.choose("Change", zhHans: "更改"), cornerRadius: 12, adjust: { session.stepBehaviour(by: $0) }, ring: false) {
             session.stepBehaviour(by: 1)
         }
     }
@@ -459,15 +459,15 @@ struct LayoutEditorView: View {
         var h: [PadHint] = []
         if s.pad.focus == .panel {
             if let a = focus.hint, !a.isEmpty { h.append(PadHint(button: .a, label: a) { s.press(.a) }) }
-            h.append(PadHint(button: .lb, label: "Control", action: { s.press(.rb) }, also: .rb))
-            h.append(PadHint(button: .b, label: "Back") { s.press(.b) })
+            h.append(PadHint(button: .lb, label: PlayportText.choose("Control", zhHans: "操作"), action: { s.press(.rb) }, also: .rb))
+            h.append(PadHint(button: .b, label: PlayportText.choose("Back", zhHans: "返回")) { s.press(.b) })
             return h
         }
-        h.append(PadHint(button: .a, label: s.editor.selection == nil ? "Choose" : "Edit") { s.press(.a) })
-        h.append(PadHint(button: .lb, label: "Control", action: { s.press(.rb) }, also: .rb))
-        h.append(PadHint(button: .x, label: "Add") { s.press(.x) })
-        h.append(PadHint(button: .y, label: "Reset") { s.press(.y) })
-        h.append(PadHint(button: .b, label: "Done") { s.press(.b) })
+        h.append(PadHint(button: .a, label: s.editor.selection == nil ? PlayportText.choose("Choose", zhHans: "选择") : PlayportText.choose("Edit", zhHans: "编辑")) { s.press(.a) })
+        h.append(PadHint(button: .lb, label: PlayportText.choose("Control", zhHans: "操作"), action: { s.press(.rb) }, also: .rb))
+        h.append(PadHint(button: .x, label: PlayportText.choose("Add", zhHans: "添加")) { s.press(.x) })
+        h.append(PadHint(button: .y, label: PlayportText.choose("Reset", zhHans: "重置")) { s.press(.y) })
+        h.append(PadHint(button: .b, label: PlayportText.choose("Done", zhHans: "完成")) { s.press(.b) })
         return h
     }
 }

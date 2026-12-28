@@ -25,10 +25,10 @@ final class SteamInstalls: DownloadDriver {
     var layout: InstallLayout { LibraryModel.paths.layout }
 
     var blocker: String? {
-        if !signedIn { return "Waiting for Steam" }
+        if !signedIn { return PlayportText.choose("Waiting for Steam", zhHans: "正在等待 Steam") }
         let net = NetworkPath.shared
-        if !net.connected { return "Waiting for a connection" }
-        if !net.mayDownload { return "Waiting for Wi-Fi" }
+        if !net.connected { return PlayportText.choose("Waiting for a connection", zhHans: "正在等待连接") }
+        if !net.mayDownload { return PlayportText.choose("Waiting for Wi-Fi", zhHans: "等待无线局域网连接") }
         return nil
     }
 

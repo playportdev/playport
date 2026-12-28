@@ -12,14 +12,14 @@ enum JitMethodPicker {
     static func show() {
         let inLC = JitProvider.inLiveContainer
         let current = JitProvider.method
-        var note = "Every method needs Developer Mode. StikDebug and another app need the universal.js script for Playport."
+        var note = PlayportText.choose("Every method needs Developer Mode. StikDebug and another app need the universal.js script for Playport.", zhHans: "所有方式都需要开发者模式。使用 StikDebug 或其他应用时，需要 Playport 的 universal.js 脚本。")
         if inLC {
-            note = "Playport runs inside LiveContainer, which cannot start Playport's own JIT helper. "
-                + "Launch Playport with JIT from LiveContainer (its JIT enabler set to StikDebug, with universal.js), "
-                + "or choose StikDebug and turn on LiveContainer's Use LiveContainer's Bundle ID."
+            note = PlayportText.choose("Playport runs inside LiveContainer, which cannot start Playport's own JIT helper. ", zhHans: "Playport 正在 LiveContainer 中运行，无法启动自带的 JIT 助手。")
+                + PlayportText.choose("Launch Playport with JIT from LiveContainer (its JIT enabler set to StikDebug, with universal.js), ", zhHans: "请从 LiveContainer 启用 JIT 启动 Playport（JIT 工具选择 StikDebug，并配置 universal.js），")
+                + PlayportText.choose("or choose StikDebug and turn on LiveContainer's Use LiveContainer's Bundle ID.", zhHans: "或选择 StikDebug 并打开 LiveContainer 的“使用 LiveContainer 的包标识符”。")
         }
         PadModal.shared.picker(
-            title: "JIT method", context: "Where a game's JIT comes from", note: note,
+            title: PlayportText.choose("JIT method", zhHans: "JIT 方式"), context: PlayportText.choose("Where a game's JIT comes from", zhHans: "选择游戏使用的 JIT 来源"), note: note,
             options: JitMethod.choices(inLiveContainer: inLC).map { PadOption(id: $0.rawValue, label: $0.label, detail: $0.detail) },
             selected: current.rawValue) { id in
             guard let m = JitMethod(rawValue: id) else { return }
