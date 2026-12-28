@@ -39,7 +39,7 @@ final class LibraryModel: ObservableObject {
                     remote: EmulatorStats.folder(emulatorSaves, appID: appID).appendingPathComponent("remote", isDirectory: true))
     }
     /// The copies a cloud sync replaced, one folder per game and sync (in Files).
-    nonisolated static let cloudBackups = WineHostRuntime.documents.appendingPathComponent(PlayportText.choose("Cloud Backups", zhHans: "云备份"), isDirectory: true)
+    nonisolated static let cloudBackups = WineHostRuntime.documents.appendingPathComponent("Cloud Backups", isDirectory: true)
     nonisolated static let cohort: Cohort = {
         let dir = Bundle.main.bundleURL.appendingPathComponent("Titles", isDirectory: true)
         do {

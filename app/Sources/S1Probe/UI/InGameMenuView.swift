@@ -54,6 +54,7 @@ final class InGameMenu: ObservableObject {
     @Published private(set) var overlay = PerformanceOverlay.enabled
     /// Screenshot's value: nil until one is taken, then what happened.
     @Published private(set) var shot: String?
+    private var isSavingScreenshot = false
     @Published private(set) var quitting = false
     /// The session root holds the game's threads.
     @Published private(set) var paused = false
@@ -81,7 +82,7 @@ final class InGameMenu: ObservableObject {
         GameTextBar.shared.close()
         menu = QuickMenu()
         overlay = PerformanceOverlay.enabled
-        shot = nil
+        if !isSavingScreenshot { shot = nil }
         HostIO.shared.menuOpened()
         HostIO.shared.holdGuest()
         Self.log("open over \(launch.title); \(WindowInsets.shared.read())")
@@ -309,13 +310,14 @@ final class InGameMenu: ObservableObject {
     // MARK: Screenshot
 
     private func screenshot() {
-        guard shot != "Saving…" else { return }
+        guard !isSavingScreenshot else { return }
         guard let texture = PacedMetalLayer.lastPresented, let image = Self.image(of: texture) else {
             shot = PlayportText.choose("No frame to save", zhHans: "没有可保存的画面")
             Self.log(PacedMetalLayer.lastPresented.map { "screenshot: frame \($0.width)x\($0.height) not read" }
                      ?? "screenshot: no frame")
             return
         }
+        isSavingScreenshot = true
         shot = PlayportText.choose("Saving…", zhHans: "正在保存…")
         Self.log("screenshot: \(Int(image.size.width))x\(Int(image.size.height))")
         #if !PLAYPORT_RELEASE
@@ -336,6 +338,7 @@ final class InGameMenu: ObservableObject {
     }
 
     private func saved(_ value: String, _ line: String) {
+        isSavingScreenshot = false
         shot = value
         Self.log("screenshot: " + line)
     }

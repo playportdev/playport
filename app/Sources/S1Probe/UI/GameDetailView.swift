@@ -1694,7 +1694,7 @@ enum ProblemReport {
     static func archive(_ urls: [URL], name id: String) async -> URL? {
         guard !urls.isEmpty else { return nil }
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent(PlayportText.choose("Report a problem", zhHans: "报告问题"), isDirectory: true)
+        let root = fm.temporaryDirectory.appendingPathComponent("Report a problem", isDirectory: true)
         try? fm.removeItem(at: root)   // the last report's
         let stamp = DateFormatter()
         stamp.locale = Locale(identifier: "en_US_POSIX")

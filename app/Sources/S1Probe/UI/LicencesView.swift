@@ -36,7 +36,7 @@ extension LicencePage {
 @MainActor
 enum BundledLicences {
     static let copyright = "Copyright (C) 2026 The Playport authors"
-    static let directory = Bundle.main.bundleURL.appendingPathComponent(PlayportText.choose("Licenses", zhHans: "许可协议"), isDirectory: true)
+    static let directory = Bundle.main.bundleURL.appendingPathComponent("Licenses", isDirectory: true)
     static let loaded: Result<Licences, Error> = Result { try Licences.load(directory: directory) }
     static var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
